@@ -32,10 +32,10 @@
             "slug": "employer.applications"
         },
         {
+            "url": "/employer/applications/export",
             "name": "Tải danh sách ứng viên",
             "icon": "menu-icon icon-base bx bx-download",
-            "slug": "app-email",
-            "target": "_blank"
+            "slug": "employer.applications.export.index"
         },
         {
             "name": "Đã được chọn",

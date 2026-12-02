@@ -7,6 +7,7 @@ use App\Http\Controllers\Auth\EmployerAuthController;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\Employer\ApplicationController;
+use App\Http\Controllers\Employer\ApplicationExportController;
 
 
 Route::get('/', function () {
@@ -115,10 +116,22 @@ Route::middleware(['auth'])->group(function () {
 
             //Quản lý ứng viên
             Route::prefix('/applications')->name('applications.')->group(function () {
+
+            //tải thông tin ứng viên
+            Route::get('/export', [ApplicationExportController::class, 'index'])->name('export.index');
+            Route::post('/export/precheck', [ApplicationExportController::class, 'precheck'])->name('export.precheck');
+            Route::post('/export/list', [ApplicationExportController::class, 'exportList'])->name('export.list');
+            Route::post('/export/cvs', [ApplicationExportController::class, 'exportCvs'])->name('export.cvs');
+            Route::get('/by-job/{job}', [ApplicationExportController::class, 'jobApplications'])->name('by-job');
+            Route::get('/{application}/popup', [ApplicationExportController::class, 'applicationPopup'])->name('popup');
+
+            //danh sách ứng viên
             Route::get('/', [ApplicationController::class, 'index'])->name('index');
             Route::get('/{application}', [ApplicationController::class, 'show'])->name('show');
             Route::patch('/{application}/status', [ApplicationController::class, 'updateStatus'])->name('update-status');
             Route::get('/{application}/cv', [ApplicationController::class, 'viewCv'])->name('cv');
+
+
                 });
             });
 
