@@ -47,14 +47,14 @@
             "menuHeader": "Tiện ích"
         },
         {
-            "name": "Tải danh sách ứng viên",
-            "icon": "menu-icon icon-base bx bx-download",
+            "name": "Gói dịch vụ",
+            "icon": "menu-icon icon-base bx bx-party",
             "slug": "app-email",
             "target": "_blank"
         },
         {
             "name": "Hồ sơ công ty",
-            "icon": "menu-icon icon-base bx bx-edit",
+            "icon": "menu-icon icon-base bx bx-buildings",
             "slug": "app-email",
             "target": "_blank"
         },
