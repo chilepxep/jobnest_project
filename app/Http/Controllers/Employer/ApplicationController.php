@@ -99,7 +99,9 @@ class ApplicationController extends Controller
             $canViewFull ? 'candidate.user:id,email,phone,avatar_url' : 'candidate.user:id,avatar_url',
         ]);
 
-        return view('employer.applications.show', compact('application', 'canViewFull'));
+        $emailTemplates = $canViewFull ? app(\App\Services\CandidateContact\EmailTemplateRegistry::class)->forApplication($application, $employer) : [];
+
+        return view('employer.applications.show', compact('application', 'canViewFull','emailTemplates'));
     }
 
     // ------------------------------------------------------------------

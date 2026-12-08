@@ -8,6 +8,7 @@ use Illuminate\Auth\Events\Verified;
 use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\Employer\ApplicationController;
 use App\Http\Controllers\Employer\ApplicationExportController;
+use App\Http\Controllers\Employer\CandidateContactController;
 
 
 Route::get('/', function () {
@@ -116,22 +117,23 @@ Route::middleware(['auth'])->group(function () {
 
             //Quản lý ứng viên
             Route::prefix('/applications')->name('applications.')->group(function () {
+                    // 1. Các route tĩnh đặt trên cùng
+                    Route::get('/', [ApplicationController::class, 'index'])->name('index');
 
-            //tải thông tin ứng viên
-            Route::get('/export', [ApplicationExportController::class, 'index'])->name('export.index');
-            Route::post('/export/precheck', [ApplicationExportController::class, 'precheck'])->name('export.precheck');
-            Route::post('/export/list', [ApplicationExportController::class, 'exportList'])->name('export.list');
-            Route::post('/export/cvs', [ApplicationExportController::class, 'exportCvs'])->name('export.cvs');
-            Route::get('/by-job/{job}', [ApplicationExportController::class, 'jobApplications'])->name('by-job');
-            Route::get('/{application}/popup', [ApplicationExportController::class, 'applicationPopup'])->name('popup');
+                    Route::get('/export', [ApplicationExportController::class, 'index'])->name('export.index');
+                    Route::post('/export/precheck', [ApplicationExportController::class, 'precheck'])->name('export.precheck');
+                    Route::post('/export/list', [ApplicationExportController::class, 'exportList'])->name('export.list');
+                    Route::post('/export/cvs', [ApplicationExportController::class, 'exportCvs'])->name('export.cvs');
+                    Route::get('/by-job/{job}', [ApplicationExportController::class, 'jobApplications'])->name('by-job');
 
-            //danh sách ứng viên
-            Route::get('/', [ApplicationController::class, 'index'])->name('index');
-            Route::get('/{application}', [ApplicationController::class, 'show'])->name('show');
-            Route::patch('/{application}/status', [ApplicationController::class, 'updateStatus'])->name('update-status');
-            Route::get('/{application}/cv', [ApplicationController::class, 'viewCv'])->name('cv');
+                    Route::get('/contact', [CandidateContactController::class, 'index'])->name('contact.index');
 
-
+                    // 2. Các route có tham số động {application} đặt phía dưới
+                    Route::get('/{application}', [ApplicationController::class, 'show'])->name('show');
+                    Route::get('/{application}/popup', [ApplicationExportController::class, 'applicationPopup'])->name('popup');
+                    Route::patch('/{application}/status', [ApplicationController::class, 'updateStatus'])->name('update-status');
+                    Route::get('/{application}/cv', [ApplicationController::class, 'viewCv'])->name('cv');
+                    Route::post('/{application}/contact-email', [CandidateContactController::class, 'sendEmail'])->name('contact-email');
                 });
             });
 

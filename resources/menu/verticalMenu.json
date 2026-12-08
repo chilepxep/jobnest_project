@@ -38,18 +38,11 @@
             "slug": "employer.applications.export.index"
         },
         {
-            "name": "Đã được chọn",
-            "icon": "menu-icon icon-base bx bx-user-check",
-            "slug": "app-email",
-            "target": "_blank"
+            "url": "/employer/applications/contact",
+            "name": "Liên hệ ứng viên",
+            "icon": "menu-icon icon-base bx bx-mail-send",
+            "slug": "employer.applications.contact.index"
         },
-        {
-            "name": "Đã từ chối",
-            "icon": "menu-icon icon-base bx bx-user-minus",
-            "slug": "app-email",
-            "target": "_blank"
-        },
-
         {
             "menuHeader": "Tiện ích"
         },
@@ -62,12 +55,6 @@
         {
             "name": "Hồ sơ công ty",
             "icon": "menu-icon icon-base bx bx-edit",
-            "slug": "app-email",
-            "target": "_blank"
-        },
-        {
-            "name": "Liên hệ ứng viên",
-            "icon": "menu-icon icon-base bx bx-mail-send",
             "slug": "app-email",
             "target": "_blank"
         },

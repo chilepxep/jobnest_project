@@ -594,6 +594,16 @@ $isRejected = $application->trang_thai === 'tu_choi';
                     </div>
                     @endif
                 </div>
+                @if ($canViewFull)
+                <a href="{{ route('employer.applications.contact.index', ['application_id' => $application->id, 'job_id' => $application->job_id]) }}"
+                    class="btn btn-primary  m-3">
+                    <i class="bx bx-mail-send me-1"></i> Gửi Email liên hệ ứng viên
+                </a>
+                @else
+                <button type="button" class="btn btn-outline-secondary  m-3" disabled>
+                    <i class="bx bx-lock-alt me-1"></i> Mở khóa gói để gửi Email
+                </button>
+                @endif
             </div>
 
             {{-- 2. Form cập nhật trạng thái & Ghi chú --}}
