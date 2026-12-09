@@ -13,12 +13,11 @@ class Company extends Model
     use HasManagedFiles;
 
     public const SCALES = [
-        '1-10'      => '1 - 10 nhân viên',
-        '11-50'     => '11 - 50 nhân viên',
-        '51-200'    => '51 - 200 nhân viên',
-        '201-500'   => '201 - 500 nhân viên',
-        '501-1000'  => '501 - 1.000 nhân viên',
-        '1000+'     => 'Trên 1.000 nhân viên',
+        'duoi_25'   => 'Dưới 25 nhân viên',
+        '25_99'     => '25 - 99 nhân viên',
+        '100_499'   => '100 - 499 nhân viên',
+        '500_999'   => '500 - 999 nhân viên',
+        'tren_1000' => 'Trên 1.000 nhân viên',
     ];
 
     public const STATUSES = [

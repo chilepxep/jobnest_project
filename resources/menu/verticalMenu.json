@@ -53,10 +53,10 @@
             "target": "_blank"
         },
         {
+            "url": "/employer/company",
             "name": "Hồ sơ công ty",
             "icon": "menu-icon icon-base bx bx-buildings",
-            "slug": "app-email",
-            "target": "_blank"
+            "slug": "employer.company.edit"
         },
 
         {

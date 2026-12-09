@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\Employer\ApplicationController;
 use App\Http\Controllers\Employer\ApplicationExportController;
 use App\Http\Controllers\Employer\CandidateContactController;
+use App\Http\Controllers\Employer\CompanyProfileController;
 
 
 Route::get('/', function () {
@@ -94,6 +95,10 @@ Route::middleware(['auth'])->group(function () {
         // 3. Nhóm yêu cầu Admin Duyệt (Đã login, ĐÃ verify mail)
             Route::middleware(['auth', 'verified'])->group(function () {
                 Route::get('/pending-approval', [EmployerAuthController::class, 'showStep3Pending'])->name('pending');
+
+                //quản lý thông tin công ty
+                Route::get('/company', [CompanyProfileController::class, 'edit'])->name('company.edit');
+                Route::put('/company', [CompanyProfileController::class, 'update'])->name('company.update');
             });
         
         // Dashboard

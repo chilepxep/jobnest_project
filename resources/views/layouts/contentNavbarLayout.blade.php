@@ -86,9 +86,6 @@ $container = ($container ?? 'container-xxl');
     </div>
     <!-- / Layout wrapper -->
 </div>
-@endsection
-
-
 <?php if (session('success') || session('error')): ?>
 <style>
 .jobnest-toast {
@@ -258,3 +255,4 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 </script>
 <?php endif; ?>
+@endsection
