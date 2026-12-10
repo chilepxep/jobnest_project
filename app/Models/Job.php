@@ -91,4 +91,19 @@ class Job extends Model
     {
         return $this->belongsTo(CompanyOrder::class, 'company_order_id');
     }
+
+    public function isHighlighted(): bool
+    {
+        return $this->highlight_until !== null && $this->highlight_until->isFuture();
+    }
+
+    public function isUrgent(): bool
+    {
+        return $this->urgent_until !== null && $this->urgent_until->isFuture();
+    }
+
+    public function isHot(): bool
+    {
+        return $this->hot_until !== null && $this->hot_until->isFuture();
+    }
 }

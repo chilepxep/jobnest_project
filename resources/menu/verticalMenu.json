@@ -49,8 +49,19 @@
         {
             "name": "Gói dịch vụ",
             "icon": "menu-icon icon-base bx bx-party",
-            "slug": "app-email",
-            "target": "_blank"
+            "slug": "employer.packages",
+            "submenu": [
+                {
+                    "url": "/employer/packages",
+                    "name": "Mua gói dịch vụ",
+                    "slug": "employer.packages.index"
+                },
+                {
+                    "url": "/employer/packages/my-packages",
+                    "name": "Gói của tôi & Đơn hàng",
+                    "slug": "employer.packages.my"
+                }
+            ]
         },
         {
             "url": "/employer/company",

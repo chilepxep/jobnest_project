@@ -10,6 +10,7 @@ use App\Http\Controllers\Employer\ApplicationController;
 use App\Http\Controllers\Employer\ApplicationExportController;
 use App\Http\Controllers\Employer\CandidateContactController;
 use App\Http\Controllers\Employer\CompanyProfileController;
+use App\Http\Controllers\Employer\PackageController;
 
 
 Route::get('/', function () {
@@ -139,6 +140,18 @@ Route::middleware(['auth'])->group(function () {
                     Route::patch('/{application}/status', [ApplicationController::class, 'updateStatus'])->name('update-status');
                     Route::get('/{application}/cv', [ApplicationController::class, 'viewCv'])->name('cv');
                     Route::post('/{application}/contact-email', [CandidateContactController::class, 'sendEmail'])->name('contact-email');
+                });
+
+                //quản lý dịch vụ
+                Route::prefix('packages')->name('packages.')->group(function () {
+                    Route::get('/', [PackageController::class, 'index'])->name('index');
+                    Route::get('/my-packages', [PackageController::class, 'myPackages'])->name('my');
+                    Route::post('/{package}/order', [PackageController::class, 'storeOrder'])->name('order.store');
+
+                    Route::get('/orders/{order}', [PackageController::class, 'showOrder'])->name('orders.show');
+                    Route::patch('/orders/{order}/payment-method', [PackageController::class, 'changePaymentMethod'])->name('orders.payment-method');
+                    Route::post('/orders/{order}/cancel', [PackageController::class, 'cancelOrder'])->name('orders.cancel');
+                    Route::post('/orders/{order}/simulate-pay', [PackageController::class, 'simulatePay'])->name('orders.simulate-pay');
                 });
             });
 
