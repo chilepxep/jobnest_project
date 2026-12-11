@@ -115,20 +115,25 @@ class CandidateSearchController extends Controller {
 
     public function show(Candidate $candidate)
     {
-        $employer = $this->employer();
-        $company  = $employer->company;
+        $employer =$this->employer();
+        $company  =$employer->company;
 
-        $isUnlocked = $this->quotaService->canCompanyViewCandidate($company, (int) $candidate->id);
+        $isUnlocked =$this->quotaService->canCompanyViewCandidate($company, (int)$candidate->id);
 
-        $candidate->load([
+        $relations = [
             'province:id,ten_tinh',
             'district:id,ten_quan_huyen',
+            'industries',
             'skills',
             'experiences',
             'educations',
             $isUnlocked ? 'user:id,email,phone,avatar_url' : 'user:id,avatar_url',
-            $isUnlocked ? 'cvs' : 'cvs:id,candidate_id,ten_cv,loai',
-        ]);
+        ];
+
+        if ($isUnlocked) {$relations[] = 'cvs';
+        }
+
+        $candidate->load($relations)->loadCount('cvs');
 
         $quotaSummary = $this->quotaService->getSummary($company);
 
@@ -163,6 +168,8 @@ class CandidateSearchController extends Controller {
         return back()->with('success', 'Đã mở khóa thông tin liên hệ của ứng viên thành công!');
     }
 
+
+
     private function employer(): Employer
     {
         $employer = Auth::user()?->employer;
@@ -170,4 +177,6 @@ class CandidateSearchController extends Controller {
 
         return $employer;
     }
+
+
 }

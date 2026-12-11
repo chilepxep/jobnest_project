@@ -99,7 +99,7 @@
 
                     <div class="col-md-6 col-lg-3">
                         <label class="form-label fw-semibold text-body mb-1">
-                            <i class="bx bx-graduation text-info me-1"></i>Trình độ học vấn
+                            <i class="bx bx-book-open text-info me-1"></i>Trình độ học vấn
                         </label>
                         <select name="education" class="form-select">
                             <option value="">Tất cả trình độ</option>
