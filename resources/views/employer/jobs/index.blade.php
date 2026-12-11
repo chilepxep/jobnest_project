@@ -288,6 +288,80 @@ default => $counts['active_running'] ?? 0,
     line-height: 1.7;
     color: #566a7f;
 }
+
+/* Nền nhẹ & viền trái động cho từng loại quyền lợi */
+tr.job-row-perk>td:first-child {
+    position: relative;
+}
+
+tr.job-row-perk>td:first-child::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 4px;
+    bottom: 4px;
+    width: 4px;
+    border-radius: 0 4px 4px 0;
+}
+
+/* 1. Tin HOT: viền gradient lửa chạy dọc + nền đỏ cực nhẹ */
+tr.job-row-hot {
+    background-color: rgba(255, 62, 29, 0.035) !important;
+}
+
+tr.job-row-hot>td:first-child::before {
+    background: linear-gradient(180deg, #ff3e1d, #ffab00, #ff3e1d);
+    background-size: 100% 200%;
+    animation: perkBorderFlow 2.2s linear infinite;
+}
+
+/* 2. Tin Ưu tiên / Nổi bật: viền vàng-cam + nền vàng cực nhẹ */
+tr.job-row-priority {
+    background-color: rgba(255, 171, 0, 0.04) !important;
+}
+
+tr.job-row-priority>td:first-child::before {
+    background: linear-gradient(180deg, #ffab00, #ffd54f, #ffab00);
+    background-size: 100% 200%;
+    animation: perkBorderFlow 3s linear infinite;
+}
+
+/* 3. Chỉ có Full CV (không Hot/Ưu tiên): viền xanh lá tĩnh */
+tr.job-row-fullcv>td:first-child::before {
+    background-color: #71dd37;
+}
+
+/* Nhịp sáng nhẹ cho tag HOT */
+.badge-hot-pulse {
+    background: linear-gradient(90deg, #ff3e1d, #ff6b35);
+    color: #fff;
+    box-shadow: 0 0 0 0 rgba(255, 62, 29, 0.45);
+    animation: hotPulse 2s infinite;
+}
+
+@keyframes perkBorderFlow {
+    0% {
+        background-position: 0% 0%;
+    }
+
+    100% {
+        background-position: 0% 200%;
+    }
+}
+
+@keyframes hotPulse {
+    0% {
+        box-shadow: 0 0 0 0 rgba(255, 62, 29, 0.45);
+    }
+
+    70% {
+        box-shadow: 0 0 0 6px rgba(255, 62, 29, 0);
+    }
+
+    100% {
+        box-shadow: 0 0 0 0 rgba(255, 62, 29, 0);
+    }
+}
 </style>
 @endsection
 
@@ -431,20 +505,74 @@ default => $counts['active_running'] ?? 0,
                     $deadline = \Carbon\Carbon::parse($job->han_nop_ho_so)->startOfDay();
                     $daysLeft = (int) now()->startOfDay()->diffInDays($deadline, false);
                     @endphp
-                    <tr>
+                    @php
+                    $isHot = $job->isHot();
+                    $isUrgent = $job->isUrgent();
+                    $isHighlighted = $job->isHighlighted();
+                    $hasFullCv = (bool) $job->quyen_xem_cv_day_du;
+                    $hasAnyPerk = $isHot || $isUrgent || $isHighlighted || $hasFullCv;
+
+                    $rowPerkClass = '';
+                    if ($isHot) {
+                    $rowPerkClass = 'job-row-perk job-row-hot';
+                    } elseif ($isUrgent || $isHighlighted) {
+                    $rowPerkClass = 'job-row-perk job-row-priority';
+                    } elseif ($hasFullCv) {
+                    $rowPerkClass = 'job-row-perk job-row-fullcv';
+                    }
+                    @endphp
+                    <tr class="{{ $rowPerkClass }}">
                         <!-- 1. Tin tuyển dụng -->
                         <td class="text-wrap" style="max-width: 360px;">
                             <div class="d-flex align-items-start gap-3">
                                 <span class="avatar avatar-md flex-shrink-0">
-                                    <span class="avatar-initial rounded bg-label-{{ $badge[1] }}">
-                                        <i class="bx bx-briefcase-alt-2"></i>
+                                    <span
+                                        class="avatar-initial rounded bg-label-{{ $isHot ? 'danger' : ($isUrgent ? 'warning' : $badge[1]) }}">
+                                        <i
+                                            class="bx {{ $isHot ? 'bxs-hot' : ($isUrgent ? 'bx-up-arrow-circle' : 'bx-briefcase-alt-2') }}"></i>
                                     </span>
                                 </span>
                                 <div>
-                                    <a href="javascript:void(0);" class="job-title-link d-block mb-2"
+                                    <a href="javascript:void(0);"
+                                        class="job-title-link d-block mb-1 {{ $isHighlighted ? 'text-primary fw-bold' : '' }}"
                                         data-bs-toggle="modal" data-bs-target="#jobPreviewModal_{{ $job->id }}">
                                         {{ $job->tieu_de }}
                                     </a>
+
+                                    {{-- Cụm Tag báo quyền lợi gói đang kích hoạt --}}
+                                    @if ($hasAnyPerk)
+                                    <div class="d-flex flex-wrap gap-1 mb-2">
+                                        @if ($isHot)
+                                        <span class="badge badge-hot-pulse"
+                                            title="Tin Hot đến {{ $job->hot_until->format('d/m/Y H:i') }}">
+                                            <i class="bx bxs-hot me-1"></i>HOT · {{ $job->hot_until->format('d/m') }}
+                                        </span>
+                                        @endif
+
+                                        @if ($isUrgent)
+                                        <span class="badge bg-label-warning"
+                                            title="Tin Ưu tiên đến {{ $job->urgent_until->format('d/m/Y H:i') }}">
+                                            <i class="bx bx-up-arrow-circle me-1"></i>Ưu tiên ·
+                                            {{ $job->urgent_until->format('d/m') }}
+                                        </span>
+                                        @endif
+
+                                        @if ($isHighlighted)
+                                        <span class="badge bg-label-info"
+                                            title="Nổi bật đến {{ $job->highlight_until->format('d/m/Y H:i') }}">
+                                            <i class="bx bx-star me-1"></i>Nổi bật
+                                        </span>
+                                        @endif
+
+                                        @if ($hasFullCv)
+                                        <span class="badge bg-label-success"
+                                            title="Đã mở khóa xem toàn bộ SĐT, Email và CV ứng viên">
+                                            <i class="bx bx-lock-open-alt me-1"></i>Full CV
+                                        </span>
+                                        @endif
+                                    </div>
+                                    @endif
+
                                     <div class="d-flex flex-wrap gap-1">
                                         <span class="meta-chip">
                                             <i class="bx bx-medal text-primary"></i>
@@ -537,10 +665,10 @@ default => $counts['active_running'] ?? 0,
                         <!-- 6. Thao tác -->
                         <td class="text-end">
                             <div class="d-inline-flex align-items-center gap-1">
-                                <button type="button" class="btn btn-action btn-label-info" data-bs-toggle="modal"
-                                    data-bs-target="#jobPreviewModal_{{ $job->id }}" title="Xem chi tiết">
+                                <a href="{{ route('employer.jobs.show', $job) }}" class="btn btn-action btn-label-info"
+                                    title="Xem chi tiết">
                                     <i class="bx bx-show"></i>
-                                </button>
+                                </a>
                                 <a href="{{ route('employer.jobs.edit', $job->id) }}"
                                     class="btn btn-action btn-label-primary" title="Chỉnh sửa tin">
                                     <i class="bx bx-edit"></i>
@@ -552,6 +680,14 @@ default => $counts['active_running'] ?? 0,
                                         <i class="bx bx-dots-vertical-rounded"></i>
                                     </button>
                                     <div class="dropdown-menu dropdown-menu-end">
+                                        @if (!in_array($job->trang_thai, ['nhap', 'tu_choi'], true))
+                                        <a href="{{ route('employer.jobs.show', $job->id) }}"
+                                            class="dropdown-item text-primary">
+                                            <i class="bx bx-rocket me-2"></i> Mở khóa CV / Đẩy tin
+                                        </a>
+                                        <div class="dropdown-divider"></div>
+                                        @endif
+
                                         @if ($job->trang_thai === 'dang_tuyen')
                                         <form action="{{ route('employer.jobs.status', $job->id) }}" method="POST">
                                             @csrf

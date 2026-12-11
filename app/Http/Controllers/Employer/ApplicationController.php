@@ -15,10 +15,17 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use App\Models\CvView;
+use App\Services\Packages\PackageQuotaService;
+use DomainException;
 use Illuminate\Validation\ValidationException;
 
 class ApplicationController extends Controller
 {
+    public function __construct(
+        private readonly PackageQuotaService $quotaService,
+    ) {}
+    
     private const TRANSITIONS = [
         'da_nop'        => ['dang_xem_xet', 'phu_hop', 'moi_phong_van', 'tu_choi'],
         'dang_xem_xet'  => ['phu_hop', 'moi_phong_van', 'tu_choi'],
@@ -46,6 +53,7 @@ class ApplicationController extends Controller
     {
         Gate::authorize('viewAny', Application::class);
         $employer = $this->employer();
+        $company  = $employer->company;
 
         $companyJobs = Job::where('company_id', $employer->company_id)
             ->orderByDesc('created_at')
@@ -59,10 +67,28 @@ class ApplicationController extends Controller
             ->paginate(12)
             ->withQueryString();
 
+        // Lấy trước danh sách ứng viên đã mở khóa lẻ bằng 1 query duy nhất (tránh N+1)
+        $candidateIds = $applications->pluck('candidate_id')->filter()->unique()->all();
+        $unlockedViews = $candidateIds
+            ? CvView::whereHas('employer', fn ($q) => $q->where('company_id', $company->id))
+                ->whereIn('candidate_id', $candidateIds)
+                ->get(['candidate_id', 'cv_id'])
+            : collect();
+
+        $unlockedMap = [];
+        foreach ($unlockedViews as $v) {
+            $key = $v->cv_id ? "{$v->candidate_id}-{$v->cv_id}" : "{$v->candidate_id}-all";
+            $unlockedMap[$key] = true;
+        }
+
+        $quotaSummary = $this->quotaService->getSummary($company);
+
         return view('employer.applications.index', compact(
             'applications',
             'companyJobs',
-            'statusCounts'
+            'statusCounts',
+            'unlockedMap',
+            'quotaSummary'
         ));
     }
 
@@ -72,22 +98,17 @@ class ApplicationController extends Controller
 
     public function show(Application $application)
     {
-        // FIX 1: kiểm tra quyền TRƯỚC khi nạp dữ liệu (bản cũ nạp 10 quan hệ rồi mới hỏi "có được xem không").
-        // loadMissing('job') = chỉ nạp quan hệ job nếu chưa có; policy cần job để biết hồ sơ thuộc công ty nào.
         $application->loadMissing('job');
         Gate::authorize('manage', $application);
 
         $employer = $this->employer();
+        $company  = $employer->company;
 
-        // FIX 2: đổi trạng thái TRƯỚC khi nạp các quan hệ lớn, nên không cần gọi refresh()
-        // (refresh() nạp lại mọi quan hệ đã có và làm mất các quan hệ lồng như candidate.user)
         $this->markAsReviewingIfNew($application, $employer);
 
+        // Lúc này canViewFullContact() đã kiểm tra cả job->quyen_xem_cv_day_du lẫn cv_views
         $canViewFull = $application->canViewFullContact();
 
-        // FIX 3: chỉ nạp dữ liệu mà người dùng ĐƯỢC PHÉP xem. Bản cũ luôn nạp email, SĐT và toàn bộ CV
-        // rồi để file Blade tự quyết định che hay không -> chỉ cần sai 1 chỗ trong view là lộ dữ liệu.
-        // (Tuỳ bạn quyết định thêm trường nào khác của ứng viên cũng bị che khi chưa mở khóa.)
         $application->load([
             'candidate.province:id,ten_tinh',
             'candidate.district:id,ten_quan_huyen',
@@ -99,9 +120,18 @@ class ApplicationController extends Controller
             $canViewFull ? 'candidate.user:id,email,phone,avatar_url' : 'candidate.user:id,avatar_url',
         ]);
 
-        $emailTemplates = $canViewFull ? app(\App\Services\CandidateContact\EmailTemplateRegistry::class)->forApplication($application, $employer) : [];
+        $emailTemplates = $canViewFull
+            ? app(\App\Services\CandidateContact\EmailTemplateRegistry::class)->forApplication($application, $employer)
+            : [];
 
-        return view('employer.applications.show', compact('application', 'canViewFull','emailTemplates'));
+        $quotaSummary = $this->quotaService->getSummary($company);
+
+        return view('employer.applications.show', compact(
+            'application',
+            'canViewFull',
+            'emailTemplates',
+            'quotaSummary'
+        ));
     }
 
     // ------------------------------------------------------------------
@@ -202,6 +232,36 @@ class ApplicationController extends Controller
 
         // 'nosniff': bắt trình duyệt tôn trọng loại file, không tự đoán (phòng file độc hại giả dạng PDF)
         return $disk->response($cv->file_url, null, ['X-Content-Type-Options' => 'nosniff']);
+    }
+
+    /**
+     * Mở khóa lẻ thông tin liên hệ & CV của 1 ứng viên bằng gói `xem_cv`.
+     */
+    public function unlockCv(Application $application)
+    {
+        $application->loadMissing('job');
+        Gate::authorize('manage', $application);
+
+        $employer = $this->employer();
+        $company  = $employer->company;
+
+        if ($application->canViewFullContact()) {
+            return back()->with('success', 'Hồ sơ ứng viên này đã được mở khóa sẵn.');
+        }
+
+        try {
+            $this->quotaService->unlockCandidateCv(
+                company: $company,
+                employer: $employer,
+                candidateId: (int) $application->candidate_id,
+                cvId: $application->cv_id ? (int) $application->cv_id : null,
+                jobId: (int) $application->job_id
+            );
+        } catch (DomainException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', 'Đã mở khóa thông tin liên hệ và CV của ứng viên thành công!');
     }
 
     // ------------------------------------------------------------------

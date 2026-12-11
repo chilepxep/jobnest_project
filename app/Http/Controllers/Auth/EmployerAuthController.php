@@ -131,6 +131,9 @@ class EmployerAuthController extends Controller
                     'trang_thai'       => 'cho_duyet',
                 ]);
 
+                //gói free
+                app(\App\Services\Packages\PackageOrderService::class)->grantFreePackage($company, $user->id);
+
                 Employer::create([
                     'user_id'             => $user->id,
                     'company_id'          => $company->id,

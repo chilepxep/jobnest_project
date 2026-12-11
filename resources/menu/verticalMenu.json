@@ -21,6 +21,12 @@
             "icon": "menu-icon icon-base bx bx-task-x",
             "slug": "employer.jobs.expired"
         },
+        {
+            "url": "/employer/jobs/promotions",
+            "name": "Mở khóa & Đẩy tin",
+            "icon": "menu-icon icon-base bx bx-meteor",
+            "slug": "employer.jobs.promotions"
+        },
 
         {
             "menuHeader": "Quản lý ứng viên"

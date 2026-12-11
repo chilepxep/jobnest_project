@@ -64,9 +64,24 @@ class Application extends Model
 
     public function canViewFullContact(): bool
     {
-        return (bool) $this->job?->quyen_xem_cv_day_du;
-    }
+        if ($this->job?->quyen_xem_cv_day_du) {
+            return true;
+        }
 
+        if (!$this->job?->company_id || !$this->candidate_id) {
+            return false;
+        }
+
+        return CvView::where('candidate_id', $this->candidate_id)
+            ->when($this->cv_id, function ($q) {
+                $q->where(function ($sub) {
+                    $sub->where('cv_id', $this->cv_id)->orWhereNull('cv_id');
+                });
+            })
+            ->whereHas('employer', fn ($q) => $q->where('company_id', $this->job->company_id))
+            ->exists();
+    }
+    
     public function getDisplayEmailAttribute(): string
     {
         if (!$this->canViewFullContact()) {

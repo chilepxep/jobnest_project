@@ -2,12 +2,15 @@
 
 @section('title', 'Bảng điều khiển Nhà tuyển dụng')
 
+
+
 @section('vendor-style')
 @vite('resources/assets/vendor/libs/apex-charts/apex-charts.scss')
 @endsection
 
 
 @section('content')
+@include('_partials.expiring-package-alert')
 <div class="row">
     <!-- chào mừng -->
     <div class="col-xxl-8 mb-6 order-0">

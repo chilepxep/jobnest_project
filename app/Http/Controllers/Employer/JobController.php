@@ -20,10 +20,17 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use App\Services\Packages\PackageQuotaService;
+use DomainException;
 use Illuminate\Validation\ValidationException;
 
 class JobController extends Controller
 {
+
+    public function __construct(
+        private readonly PackageQuotaService $quotaService,
+    ) {}
+
     private const TRANSITIONS = [
         'nhap'       => ['cho_duyet'],
         'cho_duyet'  => ['nhap'],          // rút lại để sửa
@@ -36,31 +43,68 @@ class JobController extends Controller
     private const REVIEW_AGAIN_ON_CONTENT_CHANGE = true;
     private const CONTENT_FIELDS = ['tieu_de', 'mo_ta_cong_viec', 'yeu_cau_ung_vien', 'quyen_loi'];
 
+    public function show(Job $job)
+    {
+        Gate::authorize('manage', $job);
+
+        $employer = $this->employer();
+        $company  = $employer->company;
+
+        $job->load([
+            'employer:id,ho_ten',
+            'locations' => fn ($q) => $q->orderByDesc('la_dia_diem_chinh'),
+            'locations.province:id,ten_tinh',
+            'locations.district:id,ten_quan_huyen',
+            'industries',
+            'skills',
+            'companyOrder.package',
+        ])->loadCount('applications');
+
+        $quotaSummary = $this->quotaService->getSummary($company);
+
+        // Các trạng thái hợp lệ có thể chuyển nhanh từ trạng thái hiện tại
+        $allowedTransitions = self::TRANSITIONS[$job->trang_thai] ?? [];
+
+        return view('employer.jobs.show', compact(
+            'job',
+            'quotaSummary',
+            'allowedTransitions'
+        ));
+    }
+
     public function create()
     {
         Gate::authorize('create', Job::class);
+        $employer = $this->employer();
 
-        $industries = Industry::all();
-        $skills = Skill::all();
-        $provinces = Province::all();
+        $industries   = Industry::all();
+        $skills       = Skill::all();
+        $provinces    = Province::all();
+        $quotaSummary = $this->quotaService->getSummary($employer->company);
 
-        return view('employer.jobs.create', compact('industries', 'skills', 'provinces'));
+        return view('employer.jobs.create', compact('industries', 'skills', 'provinces', 'quotaSummary'));
     }
 
 
     public function store(Request $request)
     {
-        Gate::authorize('create', Job::class); // NTD + công ty đã được duyệt (xem JobPolicy)
+        Gate::authorize('create', Job::class);
         $employer = $this->employer();
+        $company  = $employer->company;
 
-        // Form có thể gửi action_status = 'submit' để gửi duyệt ngay; mặc định lưu nháp
         $status = $request->input('action_status') === 'submit' ? 'cho_duyet' : 'nhap';
-        $data = $this->validated($request, requireFutureDeadline: true);
+        $data   = $this->validated($request, requireFutureDeadline: true);
 
-        // TODO(gói dịch vụ): kiểm tra hạn mức so_tin_dang_toi_da của gói đang dùng tại đây
+        // Chặn ngay nếu gửi duyệt đăng tin mà công ty đã hết lượt đăng tin
+        if ($status === 'cho_duyet') {
+            $summary = $this->quotaService->getSummary($company);
+            if ($summary['post_remaining'] <= 0) {
+                return back()->withInput()->with('error', 'Công ty đã hết lượt đăng tin (0 lượt còn lại). Vui lòng mua thêm gói dịch vụ để đăng tin.');
+            }
+        }
 
         try {
-            DB::transaction(function () use ($request, $data, $employer, $status) {
+            DB::transaction(function () use ($request, $data, $employer, $company, $status) {
                 $job = Job::create($this->jobAttributes($data, $request) + [
                     'company_id'  => $employer->company_id,
                     'employer_id' => $employer->id,
@@ -71,13 +115,24 @@ class JobController extends Controller
                 $this->syncLocations($job, $data['locations'], $request->input('primary_location'));
                 $job->industries()->attach($data['industry_ids']);
                 $job->skills()->attach($data['skill_ids']);
+
+                // Chỉ trừ lượt & kích hoạt quyền lợi khi gửi duyệt đăng tin
+                if ($status === 'cho_duyet') {
+                    $this->quotaService->applyForNewJob($company, $job, [
+                        'consume_post'    => true,
+                        'enable_full_cv'  => $request->boolean('enable_full_cv'),
+                        'enable_priority' => $request->boolean('enable_priority'),
+                        'enable_hot'      => $request->boolean('enable_hot'),
+                    ], Auth::id());
+                }
             });
+        } catch (DomainException $e) {
+            return back()->withInput()->with('error', $e->getMessage());
         } catch (\Throwable $e) {
-            report($e); // ghi log để còn biết nguyên nhân, KHÔNG trả chi tiết lỗi cho người dùng
+            report($e);
             return back()->withInput()->with('error', 'Có lỗi xảy ra, vui lòng thử lại.');
         }
 
-        // Chuyển đúng tab theo trạng thái vừa tạo (bản cũ tạo 'nhap' nhưng chuyển sang tab 'pending')
         if ($status === 'cho_duyet') {
             return redirect()->route('employer.jobs.active', ['subtab' => 'pending'])
                 ->with('success', 'Đã gửi tin tuyển dụng chờ Admin phê duyệt!');
@@ -178,7 +233,8 @@ class JobController extends Controller
     {
         Gate::authorize('manage', $job);
 
-        $new = $request->input('trang_thai');
+        $company = $this->employer()->company;
+        $new     = $request->input('trang_thai');
 
         // Máy trạng thái: chỉ cho phép các chuyển hợp lệ từ trạng thái HIỆN TẠI của tin
         if (!in_array($new, self::TRANSITIONS[$job->trang_thai] ?? [], true)) {
@@ -186,7 +242,6 @@ class JobController extends Controller
         }
 
         if ($new === 'dang_tuyen' && $job->ngay_dang === null) {
-            // ngay_dang do Admin gán khi duyệt; chưa có nghĩa là tin chưa từng được duyệt -> phải gửi duyệt
             return back()->with('error', 'Tin này chưa từng được duyệt, vui lòng gửi duyệt.');
         }
 
@@ -194,13 +249,37 @@ class JobController extends Controller
             return back()->with('error', 'Hạn nộp hồ sơ đã qua. Hãy chỉnh sửa tin và chọn hạn mới.');
         }
 
-        // TODO(gói dịch vụ): kiểm tra hạn mức so_tin_dang_toi_da khi $new === 'dang_tuyen'
+        try {
+            DB::transaction(function () use ($job, $company, $new) {
+                /** @var Job $lockedJob */
+                $lockedJob = Job::whereKey($job->id)->lockForUpdate()->firstOrFail();
 
-        $job->trang_thai = $new;
-        if ($new === 'cho_duyet') {
-            $job->ly_do_tu_choi = null;
+                // Kiểm tra lại transition sau khi lock để chống bấm đúp
+                if (!in_array($new, self::TRANSITIONS[$lockedJob->trang_thai] ?? [], true)) {
+                    throw new DomainException('Trạng thái tin tuyển dụng vừa được thay đổi, vui lòng tải lại trang.');
+                }
+
+                // Chỉ trừ 1 lượt đăng tin nếu tin chuyển sang gửi duyệt/đăng tuyển mà CHƯA từng trừ lượt và CHƯA từng được duyệt
+                $needsPostQuota = in_array($new, ['cho_duyet', 'dang_tuyen'], true)
+                    && $lockedJob->company_order_id === null
+                    && $lockedJob->ngay_dang === null;
+
+                if ($needsPostQuota) {
+                    $this->quotaService->consumePostSlot($company, $lockedJob, Auth::id());
+                }
+
+                $lockedJob->trang_thai = $new;
+                if ($new === 'cho_duyet') {
+                    $lockedJob->ly_do_tu_choi = null;
+                }
+                $lockedJob->save();
+            });
+        } catch (DomainException $e) {
+            return back()->with('error', $e->getMessage());
+        } catch (\Throwable $e) {
+            report($e);
+            return back()->with('error', 'Có lỗi xảy ra khi đổi trạng thái tin, vui lòng thử lại.');
         }
-        $job->save();
 
         $msg = match ($new) {
             'da_dong'    => 'Đã tạm dừng hiển thị tin tuyển dụng.',
@@ -254,29 +333,63 @@ class JobController extends Controller
     {
         Gate::authorize('manage', $job);
 
+        $employer = $this->employer();
+        $company  = $employer->company;
+
         $action = $request->input('action_status'); // 'nhap' | 'da_dong' | 'submit' | null
-        $data = $this->validated($request, requireFutureDeadline: $action === 'submit');
+        $data   = $this->validated($request, requireFutureDeadline: $action === 'submit');
 
         $job->fill($this->jobAttributes($data, $request));
-        // Lưu ý: nếu nội dung cũ chưa từng qua sanitize, lần sửa đầu có thể bị coi là "đã đổi nội dung"
         $contentChanged = $job->isDirty(self::CONTENT_FIELDS);
 
-        // Có thể ném ValidationException (Laravel tự quay lại form kèm thông báo lỗi)
         $newStatus = $this->resolveStatusOnUpdate($job, $action, $data['han_nop_ho_so'], $contentChanged);
         $job->trang_thai = $newStatus;
         if ($newStatus === 'cho_duyet') {
-            $job->ly_do_tu_choi = null; // HR đã sửa bài và gửi lại -> xoá lý do từ chối cũ
+            $job->ly_do_tu_choi = null;
+        }
+
+        // Chỉ trừ lượt đăng tin nếu tin chuyển sang gửi duyệt/đăng tuyển mà CHƯA từng trừ lượt và CHƯA từng được duyệt
+        $needsPostQuota = in_array($newStatus, ['cho_duyet', 'dang_tuyen'], true)
+            && $job->company_order_id === null
+            && $job->ngay_dang === null;
+
+        // Các quyền lợi bổ sung HR tick thêm trên form sửa (chỉ áp dụng khi tin không phải bản nháp)
+        $isPublishing   = in_array($newStatus, ['cho_duyet', 'dang_tuyen'], true);
+        $enableFullCv   = $isPublishing && !$job->quyen_xem_cv_day_du && $request->boolean('enable_full_cv');
+        $enablePriority = $isPublishing && !$job->isUrgent() && $request->boolean('enable_priority');
+        $enableHot      = $isPublishing && !$job->isHot() && $request->boolean('enable_hot');
+
+        if ($needsPostQuota) {
+            $summary = $this->quotaService->getSummary($company);
+            if ($summary['post_remaining'] <= 0) {
+                return back()->withInput()->with('error', 'Công ty đã hết lượt đăng tin (0 lượt còn lại). Vui lòng mua thêm gói dịch vụ trước khi gửi duyệt tin này.');
+            }
         }
 
         try {
-            DB::transaction(function () use ($job, $data, $request) {
+            DB::transaction(function () use (
+                $job, $data, $request, $company,
+                $needsPostQuota, $enableFullCv, $enablePriority, $enableHot
+            ) {
                 $job->save();
                 $this->syncLocations($job, $data['locations'], $request->input('primary_location'));
                 $job->industries()->sync($data['industry_ids']);
                 $job->skills()->sync($data['skill_ids']);
+
+                if ($needsPostQuota || $enableFullCv || $enablePriority || $enableHot) {
+                    $this->quotaService->applyForNewJob($company, $job, [
+                        'consume_post'    => $needsPostQuota,
+                        'enable_full_cv'  => $enableFullCv,
+                        'enable_priority' => $enablePriority,
+                        'enable_hot'      => $enableHot,
+                    ], Auth::id());
+                }
             });
+        } catch (DomainException $e) {
+            // Bắt riêng DomainException TRƯỚC \Throwable để hiện đúng thông báo hết lượt cho HR
+            return back()->withInput()->with('error', $e->getMessage());
         } catch (\Throwable $e) {
-            report($e); // FIX: không hiển thị $e->getMessage() (có thể chứa SQL) cho người dùng
+            report($e);
             return back()->withInput()->with('error', 'Có lỗi xảy ra khi cập nhật, vui lòng thử lại.');
         }
 
@@ -287,7 +400,6 @@ class JobController extends Controller
                                       ->with('success', 'Đã cập nhật và gửi tin chờ Admin phê duyệt!'),
             'nhap'       => redirect()->route('employer.jobs.active', ['subtab' => 'draft'])
                                       ->with('success', 'Đã lưu thay đổi vào bản nháp!'),
-            // FIX: 'tu_choi' trước đây rơi vào nhánh default và bị chuyển sang trang "Hết hạn"
             'da_dong', 'tu_choi' => redirect()->route('employer.jobs.paused')
                                       ->with('success', 'Đã cập nhật tin tuyển dụng!'),
             'het_han'    => redirect()->route('employer.jobs.expired')
@@ -337,6 +449,87 @@ class JobController extends Controller
         // TODO(gói dịch vụ): nếu $newStatus === 'dang_tuyen' && $current !== 'dang_tuyen' -> kiểm tra so_tin_dang_toi_da
 
         return $newStatus;
+    }
+
+    public function unlockFullCv(Job $job)
+    {
+        Gate::authorize('manage', $job);
+        $employer = $this->employer();
+
+        try {
+            $this->quotaService->unlockJobFullCv($employer->company, $job, Auth::id());
+        } catch (DomainException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', 'Đã mở khóa quyền xem Full CV & liên hệ ứng viên cho tin "' . $job->tieu_de . '"!');
+    }
+
+    public function boost(Request $request, Job $job)
+    {
+        Gate::authorize('manage', $job);
+        $employer = $this->employer();
+
+        $validated = $request->validate([
+            'boost_type' => 'required|in:priority,hot',
+        ]);
+
+        try {
+            $this->quotaService->applyBoostToJob(
+                $employer->company,
+                $job,
+                $validated['boost_type'],
+                Auth::id()
+            );
+        } catch (DomainException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        $label = $validated['boost_type'] === 'hot' ? 'Tin Hot' : 'Tin Ưu tiên';
+        return back()->with('success', "Đã kích hoạt {$label} & đẩy tin \"{$job->tieu_de}\" lên đầu!");
+    }
+
+    //quản lý gói
+    public function promotions(Request $request)
+    {
+        $employer = $this->employer();
+        $company  = $employer->company;
+
+        $search = trim((string) $request->query('q', ''));
+        $filter = (string) $request->query('filter', 'active'); // active | locked_cv | boosted | all
+
+        $query = Job::where('company_id', $employer->company_id)
+            ->whereNotIn('trang_thai', ['nhap', 'tu_choi']);
+
+        if ($search !== '') {
+            $query->where('tieu_de', 'like', "%{$search}%");
+        }
+
+        match ($filter) {
+            'locked_cv' => $query->where('quyen_xem_cv_day_du', false),
+            'boosted'   => $query->where(function ($q) {
+                $q->where('hot_until', '>', now())
+                  ->orWhere('urgent_until', '>', now())
+                  ->orWhere('highlight_until', '>', now());
+            }),
+            'all'       => null, // Hiện tất cả kể cả đã đóng / hết hạn
+            default     => $query->whereIn('trang_thai', ['dang_tuyen', 'cho_duyet']),
+        };
+
+        $jobs = $query
+            ->orderByRaw('pushed_at IS NULL ASC, pushed_at DESC')
+            ->orderByDesc('id')
+            ->paginate(10)
+            ->withQueryString();
+
+        $quotaSummary = $this->quotaService->getSummary($company);
+
+        return view('employer.jobs.promotions', compact(
+            'jobs',
+            'quotaSummary',
+            'search',
+            'filter'
+        ));
     }
 
     // ------------------------------------------------------------------

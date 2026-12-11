@@ -17,16 +17,20 @@ class DashboardController extends Controller
 
     public function index()
     {
-        // 1. Tài khoản HR + công ty 
+        // 1. Tài khoản HR + công ty
         $employer = Employer::with('company:id,ten_cong_ty')
             ->select('id', 'user_id', 'company_id', 'ho_ten', 'chuc_vu')
             ->where('user_id', Auth::id())
             ->first();
- 
+
         if (!$employer) {
             abort(403, 'Tài khoản của bạn chưa được liên kết với công ty nào.');
         }
- 
+
+        $expiringOrders = $employer->company
+            ? app(\App\Services\Packages\PackageQuotaService::class)->getExpiringOrders($employer->company, 3)
+            : collect();
+
         // 2. Số liệu thống kê tính theo CÔNG TY nên cache chung
         //    cho mọi HR cùng công ty. Chỉ cache mảng thuần, không cache Eloquent model.
         $stats = Cache::remember(
@@ -34,8 +38,11 @@ class DashboardController extends Controller
             now()->addMinutes(self::CACHE_TTL_MINUTES),
             fn () => $this->buildStats($employer->company_id)
         );
- 
-        return view('employer.dashboard', ['employer' => $employer] + $stats);
+
+        return view('employer.dashboard', [
+            'employer'       => $employer,
+            'expiringOrders' => $expiringOrders,
+        ] + $stats);
     }
 
 

@@ -546,32 +546,114 @@ $oldSkills = (array) old('skill_ids', []);
                 </div>
             </div>
 
-            <!-- ========== THANH NÚT LƯU (CĂN GIỮA 2 CỘT Ở CUỐI FORM) ========== -->
-            <div class="col-12">
-                <div class="card border-0 shadow-sm">
-                    <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3 py-3 px-4">
-                        <div class="d-flex align-items-center text-muted small">
-                            <i class="bx bx-info-circle text-primary fs-5 me-2"></i>
-                            <span>Kiểm tra kỹ các thông tin bắt buộc (<span class="text-danger">*</span>) trước khi gửi
-                                xét duyệt hoặc lưu nháp.</span>
+            {{-- KHỐI GÓI DỊCH VỤ & QUYỀN LỢI ÁP DỤNG CHO TIN --}}
+            <div class="card border-0 shadow-sm mb-4">
+                <div
+                    class="card-header bg-transparent border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <h6 class="fw-bold mb-0"><i class="bx bx-crown text-warning me-1"></i>Gói dịch vụ & Quyền lợi áp
+                        dụng</h6>
+                    <span
+                        class="badge {{ $quotaSummary['post_remaining'] > 0 ? 'bg-label-primary' : 'bg-label-danger' }}">
+                        Còn {{ number_format($quotaSummary['post_remaining']) }} lượt đăng tin
+                    </span>
+                </div>
+
+                <div class="card-body">
+                    @if ($quotaSummary['post_remaining'] <= 0) <div
+                        class="alert alert-danger d-flex flex-wrap align-items-center justify-content-between gap-2 mb-0">
+                        <div>
+                            <div class="fw-bold"><i class="bx bx-error-circle me-1"></i>Bạn đã hết lượt đăng tin tuyển
+                                dụng!</div>
+                            <div class="small">Bạn vẫn có thể <strong>Lưu bản nháp</strong> nội dung này, nhưng cần mua
+                                thêm gói dịch vụ trước khi gửi duyệt đăng tin.</div>
                         </div>
-                        <div class="d-flex justify-content-end gap-2 mt-4">
-                            <a href="{{ route('employer.jobs.active') }}" class="btn btn-outline-secondary">
-                                Hủy
-                            </a>
-                            <button type="submit" name="action_status" value="nhap" class="btn btn-label-secondary">
-                                <i class="bx bx-save me-1"></i> Lưu bản nháp
+                        <a href="{{ route('employer.packages.index') }}" class="btn btn-sm btn-danger flex-shrink-0">
+                            <i class="bx bx-cart-add me-1"></i> Mua gói ngay
+                        </a>
+                </div>
+                @else
+                <p class="text-muted small mb-3">
+                    Gửi duyệt tin này sẽ trừ <strong>1 lượt đăng tin</strong>. Bạn có thể chọn kích hoạt thêm các quyền
+                    lợi bên dưới:
+                </p>
+
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label
+                            class="border rounded p-3 d-flex align-items-start gap-2 h-100 {{ $quotaSummary['full_cv_remaining'] > 0 ? 'cursor-pointer' : 'bg-light opacity-75' }}">
+                            <input type="checkbox" class="form-check-input mt-1" name="enable_full_cv" value="1"
+                                @checked(old('enable_full_cv')) @disabled($quotaSummary['full_cv_remaining'] <=0)>
+                            <div>
+                                <div class="fw-semibold small">Mở khóa Full CV</div>
+                                <div class="text-muted" style="font-size: 0.78rem;">Xem SĐT, Email & tải CV mọi ứng viên
+                                    của tin này.</div>
+                                <span class="badge bg-label-success mt-1">Còn {{ $quotaSummary['full_cv_remaining'] }}
+                                    lượt</span>
+                            </div>
+                        </label>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label
+                            class="border rounded p-3 d-flex align-items-start gap-2 h-100 {{ $quotaSummary['priority_remaining'] > 0 ? 'cursor-pointer' : 'bg-light opacity-75' }}">
+                            <input type="checkbox" class="form-check-input mt-1" name="enable_priority" value="1"
+                                @checked(old('enable_priority')) @disabled($quotaSummary['priority_remaining'] <=0)>
+                            <div>
+                                <div class="fw-semibold small">Gắn Tin Ưu tiên</div>
+                                <div class="text-muted" style="font-size: 0.78rem;">Gắn nhãn Tuyển gấp & đẩy tin lên đầu
+                                    danh sách.</div>
+                                <span class="badge bg-label-warning mt-1">Còn {{ $quotaSummary['priority_remaining'] }}
+                                    lượt</span>
+                            </div>
+                        </label>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label
+                            class="border rounded p-3 d-flex align-items-start gap-2 h-100 {{ $quotaSummary['hot_remaining'] > 0 ? 'cursor-pointer' : 'bg-light opacity-75' }}">
+                            <input type="checkbox" class="form-check-input mt-1" name="enable_hot" value="1"
+                                @checked(old('enable_hot')) @disabled($quotaSummary['hot_remaining'] <=0)>
+                            <div>
+                                <div class="fw-semibold small">Gắn Tin Hot</div>
+                                <div class="text-muted" style="font-size: 0.78rem;">Hiển thị huy hiệu Hot thu hút ứng
+                                    viên ứng tuyển.</div>
+                                <span class="badge bg-label-danger mt-1">Còn {{ $quotaSummary['hot_remaining'] }}
+                                    lượt</span>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+                @endif
+            </div>
+        </div>
+
+        <!-- ========== THANH NÚT LƯU (CĂN GIỮA 2 CỘT Ở CUỐI FORM) ========== -->
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3 py-3 px-4">
+                    <div class="d-flex align-items-center text-muted small">
+                        <i class="bx bx-info-circle text-primary fs-5 me-2"></i>
+                        <span>Kiểm tra kỹ các thông tin bắt buộc (<span class="text-danger">*</span>) trước khi gửi
+                            xét duyệt hoặc lưu nháp.</span>
+                    </div>
+                    <div class="d-flex justify-content-end gap-2 mt-4">
+                        <a href="{{ route('employer.jobs.active') }}" class="btn btn-outline-secondary">
+                            Hủy
+                        </a>
+                        <button type="submit" name="action_status" value="nhap" class="btn btn-label-secondary">
+                            <i class="bx bx-save me-1"></i> Lưu bản nháp
+                            <button type="submit" name="action_status" value="submit" class="btn btn-primary"
+                                @disabled($quotaSummary['post_remaining'] <=0)>
+                                <i class="bx bx-send me-1"></i>
+                                Gửi duyệt ngay
                             </button>
-                            <button type="submit" name="action_status" value="submit" class="btn btn-primary">
-                                <i class="bx bx-send me-1"></i> Gửi duyệt ngay
-                            </button>
-                        </div>
                     </div>
                 </div>
             </div>
-
         </div>
-    </form>
+
+</div>
+</form>
 </div>
 
 <!-- Template ẩn dùng để nhân bản khi bấm "Thêm địa điểm" -->

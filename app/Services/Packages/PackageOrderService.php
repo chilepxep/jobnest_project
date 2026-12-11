@@ -87,6 +87,61 @@ class PackageOrderService
     }
 
     /**
+     * Cấp tự động gói trải nghiệm miễn phí (ma_goi = 'free') cho công ty mới (chỉ cấp 1 lần duy nhất).
+     */
+    public function grantFreePackage(Company $company, ?int $actorId = null): ?CompanyOrder
+    {
+        $freePackage = Package::where('ma_goi', 'free')->first();
+        if (!$freePackage) {
+            return null;
+        }
+
+        return DB::transaction(function () use ($company, $freePackage, $actorId) {
+            // Chặn cấp trùng nếu công ty đã từng nhận gói free
+            $alreadyGranted = CompanyOrder::where('company_id', $company->id)
+                ->where('package_id', $freePackage->id)
+                ->lockForUpdate()
+                ->exists();
+
+            if ($alreadyGranted) {
+                return null;
+            }
+
+            $snapshot   = $freePackage->toSnapshot();
+            $totalTurns = (int) ($snapshot['so_luot'] ?? 0);
+            $validDays  = isset($snapshot['so_ngay_hieu_luc']) ? (int) $snapshot['so_ngay_hieu_luc'] : null;
+
+            $order = CompanyOrder::create([
+                'company_id'             => $company->id,
+                'package_id'             => $freePackage->id,
+                'so_tien'                => 0,
+                'phuong_thuc_thanh_toan' => null,
+                'ma_giao_dich'           => 'FREE-' . $company->id . '-' . now()->format('ymd'),
+                'trang_thai_thanh_toan'  => CompanyOrder::STATUS_PAID,
+                'so_luot_con_lai'        => $totalTurns,
+                'gioi_han_snapshot'      => $snapshot,
+                'da_dung_tin_xem_cv'     => 0,
+                'da_dung_tin_uu_tien'    => 0,
+                'da_dung_tin_hot'        => 0,
+                'ngay_mua'               => now(),
+                'ngay_het_han'           => ($validDays && $validDays > 0) ? now()->addDays($validDays) : null,
+            ]);
+
+            CompanyPackageLog::create([
+                'company_id'        => $company->id,
+                'company_order_id'  => $order->id,
+                'actor_id'          => $actorId,
+                'hanh_dong'         => 'kich_hoat_goi',
+                'loai_han_muc'      => 'so_luot',
+                'so_luong_thay_doi' => $totalTurns,
+                'ghi_chu'           => 'Tự động tặng ' . $freePackage->ten_goi,
+            ]);
+
+            return $order;
+        });
+    }
+
+    /**
      * Hủy đơn hàng đang chờ thanh toán.
      */
     public function cancelOrder(CompanyOrder $order): CompanyOrder

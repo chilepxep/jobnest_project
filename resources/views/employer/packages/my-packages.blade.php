@@ -2,7 +2,9 @@
 
 @section('title', 'Gói của tôi & Lịch sử đơn hàng')
 
+
 @section('content')
+@include('_partials.expiring-package-alert')
 <div class="container-xxl flex-grow-1 container-p-y">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
         <div>
@@ -15,37 +17,62 @@
     </div>
 
     {{-- Tổng quan hạn mức --}}
-    <div class="row g-3 mb-4">
-        <div class="col-6 col-md-3">
-            <div class="card border-0 shadow-sm">
+    <div class="row row-cols-2 row-cols-md-3 row-cols-xl-5 g-3 mb-4">
+        <div class="col">
+            <div class="card border-0 shadow-sm h-100">
                 <div class="card-body py-3">
-                    <div class="text-muted small">Lượt đăng tin còn</div>
-                    <div class="fs-4 fw-bold text-primary">{{ number_format($quotaSummary['post_remaining']) }}</div>
-                </div>
-            </div>
-        </div>
-        <div class="col-6 col-md-3">
-            <div class="card border-0 shadow-sm">
-                <div class="card-body py-3">
-                    <div class="text-muted small">Mở khóa Full CV còn</div>
-                    <div class="fs-4 fw-bold text-success">{{ number_format($quotaSummary['full_cv_remaining']) }}</div>
-                </div>
-            </div>
-        </div>
-        <div class="col-6 col-md-3">
-            <div class="card border-0 shadow-sm">
-                <div class="card-body py-3">
-                    <div class="text-muted small">Tin Ưu tiên còn</div>
-                    <div class="fs-4 fw-bold text-warning">{{ number_format($quotaSummary['priority_remaining']) }}
+                    <div class="text-muted small mb-1">
+                        <i class="bx bx-briefcase text-primary me-1"></i>Lượt đăng tin
+                    </div>
+                    <div class="fs-4 fw-bold text-primary">{{ number_format($quotaSummary['post_remaining'] ?? 0) }}
                     </div>
                 </div>
             </div>
         </div>
-        <div class="col-6 col-md-3">
-            <div class="card border-0 shadow-sm">
+
+        <div class="col">
+            <div class="card border-0 shadow-sm h-100">
                 <div class="card-body py-3">
-                    <div class="text-muted small">Tin Hot còn</div>
-                    <div class="fs-4 fw-bold text-danger">{{ number_format($quotaSummary['hot_remaining']) }}</div>
+                    <div class="text-muted small mb-1">
+                        <i class="bx bx-file-find text-success me-1"></i>Full CV (theo tin)
+                    </div>
+                    <div class="fs-4 fw-bold text-success">{{ number_format($quotaSummary['full_cv_remaining'] ?? 0) }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body py-3">
+                    <div class="text-muted small mb-1">
+                        <i class="bx bx-user-check text-info me-1"></i>Xem CV lẻ
+                    </div>
+                    <div class="fs-4 fw-bold text-info">{{ number_format($quotaSummary['single_cv_remaining'] ?? 0) }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body py-3">
+                    <div class="text-muted small mb-1">
+                        <i class="bx bx-up-arrow-circle text-warning me-1"></i>Lượt tin Ưu tiên
+                    </div>
+                    <div class="fs-4 fw-bold text-warning">{{ number_format($quotaSummary['priority_remaining'] ?? 0) }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body py-3">
+                    <div class="text-muted small mb-1">
+                        <i class="bx bxs-hot text-danger me-1"></i>Lượt tin Hot
+                    </div>
+                    <div class="fs-4 fw-bold text-danger">{{ number_format($quotaSummary['hot_remaining'] ?? 0) }}</div>
                 </div>
             </div>
         </div>

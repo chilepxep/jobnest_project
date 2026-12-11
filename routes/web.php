@@ -111,6 +111,7 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/jobs/active', [App\Http\Controllers\Employer\JobController::class, 'activeJobs'])->name('jobs.active');
             Route::get('/jobs/paused', [App\Http\Controllers\Employer\JobController::class, 'pausedJobs'])->name('jobs.paused');
             Route::get('/jobs/expired', [App\Http\Controllers\Employer\JobController::class, 'expiredJobs'])->name('jobs.expired');
+            Route::get('/jobs/promotions', [App\Http\Controllers\Employer\JobController::class, 'promotions'])->name('jobs.promotions');
 
             // Tạo mới, Xem, Sửa, Xóa & Đổi trạng thái nhanh
             Route::get('/jobs/create', [App\Http\Controllers\Employer\JobController::class, 'create'])->name('jobs.create');
@@ -120,6 +121,10 @@ Route::middleware(['auth'])->group(function () {
             Route::put('/jobs/{job}', [App\Http\Controllers\Employer\JobController::class, 'update'])->name('jobs.update');
             Route::patch('/jobs/{job}/status', [App\Http\Controllers\Employer\JobController::class, 'changeStatus'])->name('jobs.status');
             Route::delete('/jobs/{job}', [App\Http\Controllers\Employer\JobController::class, 'destroy'])->name('jobs.destroy');
+            Route::post('/jobs/{job}/unlock-full-cv', [App\Http\Controllers\Employer\JobController::class, 'unlockFullCv'])->name('jobs.unlock-full-cv');
+            Route::post('/jobs/{job}/boost', [App\Http\Controllers\Employer\JobController::class, 'boost'])->name('jobs.boost');
+
+            
 
             //Quản lý ứng viên
             Route::prefix('/applications')->name('applications.')->group(function () {
@@ -140,6 +145,10 @@ Route::middleware(['auth'])->group(function () {
                     Route::patch('/{application}/status', [ApplicationController::class, 'updateStatus'])->name('update-status');
                     Route::get('/{application}/cv', [ApplicationController::class, 'viewCv'])->name('cv');
                     Route::post('/{application}/contact-email', [CandidateContactController::class, 'sendEmail'])->name('contact-email');
+                    // Nếu hàm unlockCv() nằm trong ApplicationController (nơi chứa index, show):
+                    Route::post('/{application}/unlock-cv', [ApplicationController::class, 'unlockCv'])->name('unlock-cv');
+
+// (Chỉ giữ CandidateContactController nếu bạn thực sự đặt hàm unlockCv() trong file đó)
                 });
 
                 //quản lý dịch vụ

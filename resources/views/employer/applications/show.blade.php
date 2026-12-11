@@ -235,23 +235,51 @@ $isRejected = $application->trang_thai === 'tu_choi';
 
     {{-- Banner cảnh báo khóa liên hệ --}}
     @if (!$canViewFull)
-    <div class="alert alert-warning border-warning d-flex flex-wrap justify-content-between align-items-center gap-3 shadow-sm mb-4"
-        role="alert">
-        <div class="d-flex align-items-center gap-3">
-            <span class="badge bg-warning p-2 rounded-circle">
-                <i class="bx bx-lock-alt fs-4 text-white"></i>
-            </span>
-            <div>
-                <div class="fw-bold">Tin tuyển dụng này đang giới hạn xem thông tin liên hệ</div>
-                <div class="small">
-                    Bạn vẫn xem được toàn bộ kinh nghiệm, học vấn và kỹ năng. Nâng cấp gói để mở khóa SĐT, Email và tải
-                    tệp CV gốc.
+    <div class="alert alert-warning border-warning shadow-sm mb-4">
+        <div class="d-flex align-items-start gap-3">
+            <i class="bx bx-lock-alt fs-3 text-warning mt-1"></i>
+            <div class="flex-grow-1">
+                <div class="fw-bold text-dark mb-1">Thông tin liên hệ & CV gốc đang được ẩn</div>
+                <p class="small text-body mb-3">
+                    Tin tuyển dụng <strong>{{ $application->job->tieu_de }}</strong> chưa bật quyền xem Full CV.
+                    Bạn có thể dùng lượt mở khóa lẻ cho riêng ứng viên này hoặc mở khóa toàn bộ tin tuyển dụng.
+                </p>
+
+                <div class="d-flex flex-wrap gap-2">
+                    {{-- 1. Mở khóa lẻ 1 ứng viên (gói xem_cv) --}}
+                    @if ($quotaSummary['single_cv_remaining'] > 0)
+                    <form method="POST" action="{{ route('employer.applications.unlock-cv', $application) }}"
+                        onsubmit="return confirm('Trừ 1 lượt mở khóa lẻ CV để xem SĐT, Email và tải CV của ứng viên này?');">
+                        @csrf
+                        <button type="submit" class="btn btn-primary btn-sm fw-semibold">
+                            <i class="bx bx-lock-open me-1"></i>
+                            Mở khóa ứng viên này (Còn {{ $quotaSummary['single_cv_remaining'] }} lượt lẻ)
+                        </button>
+                    </form>
+                    @endif
+
+                    {{-- 2. Mở khóa toàn bộ ứng viên của tin (gói goi_dich_vu) --}}
+                    @if ($quotaSummary['full_cv_remaining'] > 0)
+                    <form method="POST" action="{{ route('employer.jobs.unlock-full-cv', $application->job) }}"
+                        onsubmit="return confirm('Trừ 1 lượt Full CV theo tin để mở khóa TẤT CẢ ứng viên của tin này?');">
+                        @csrf
+                        <button type="submit" class="btn btn-outline-success btn-sm fw-semibold">
+                            <i class="bx bx-check-shield me-1"></i>
+                            Mở khóa cả tin (Còn {{ $quotaSummary['full_cv_remaining'] }} lượt tin)
+                        </button>
+                    </form>
+                    @endif
+
+                    {{-- 3. Hết cả 2 loại lượt --}}
+                    @if ($quotaSummary['single_cv_remaining'] <= 0 && $quotaSummary['full_cv_remaining'] <=0) <a
+                        href="{{ route('employer.packages.index', ['loai' => 'xem_cv']) }}"
+                        class="btn btn-warning btn-sm fw-semibold">
+                        <i class="bx bx-cart-add me-1"></i> Mua gói Xem CV để mở khóa
+                        </a>
+                        @endif
                 </div>
             </div>
         </div>
-        <a href="#" class="btn btn-warning fw-semibold text-nowrap">
-            <i class="bx bx-crown me-1"></i> Nâng cấp gói ngay
-        </a>
     </div>
     @endif
 
@@ -588,7 +616,8 @@ $isRejected = $application->trang_thai === 'tu_choi';
                         <div class="small text-muted text-truncate mb-3">
                             {{ $application->cv?->ten_cv ?? 'CV ứng viên' }}
                         </div>
-                        <a href="#" class="btn btn-warning btn-sm w-100 fw-semibold">
+                        <a href="{{ route('employer.packages.index', ['loai' => 'xem_cv']) }}"
+                            class="btn btn-warning btn-sm w-100 fw-semibold">
                             <i class="bx bx-crown me-1"></i> Mở khóa bằng gói dịch vụ
                         </a>
                     </div>
