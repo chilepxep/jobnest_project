@@ -50,6 +50,12 @@
             "slug": "employer.applications.contact.index"
         },
         {
+            "url": "/employer/candidates",
+            "name": "Tìm kiếm ứng viên",
+            "icon": "menu-icon icon-base bx bx-street-view",
+            "slug": "employer.candidates.index"
+        },
+        {
             "menuHeader": "Tiện ích"
         },
         {

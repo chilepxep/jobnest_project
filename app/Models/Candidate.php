@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use App\Models\Application;
 
 class Candidate extends Model
 {
@@ -82,6 +83,16 @@ class Candidate extends Model
     {
         return $this->belongsToMany(Skill::class, 'candidate_skills')
         ->withPivot('muc_do');
+    }
+
+    public function applications(): HasMany
+    {
+        return $this->hasMany(Application::class, 'candidate_id');
+    }
+
+    public function industries(): BelongsToMany
+    {
+    return $this->belongsToMany(Industry::class, 'candidate_industries', 'candidate_id', 'industry_id');
     }
 
 }

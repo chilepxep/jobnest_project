@@ -147,8 +147,6 @@ Route::middleware(['auth'])->group(function () {
                     Route::post('/{application}/contact-email', [CandidateContactController::class, 'sendEmail'])->name('contact-email');
                     // Nếu hàm unlockCv() nằm trong ApplicationController (nơi chứa index, show):
                     Route::post('/{application}/unlock-cv', [ApplicationController::class, 'unlockCv'])->name('unlock-cv');
-
-// (Chỉ giữ CandidateContactController nếu bạn thực sự đặt hàm unlockCv() trong file đó)
                 });
 
                 //quản lý dịch vụ
@@ -161,6 +159,14 @@ Route::middleware(['auth'])->group(function () {
                     Route::patch('/orders/{order}/payment-method', [PackageController::class, 'changePaymentMethod'])->name('orders.payment-method');
                     Route::post('/orders/{order}/cancel', [PackageController::class, 'cancelOrder'])->name('orders.cancel');
                     Route::post('/orders/{order}/simulate-pay', [PackageController::class, 'simulatePay'])->name('orders.simulate-pay');
+                });
+
+                //tìm kiếm ứng viên
+                // Tìm kiếm ứng viên chủ động (Kho hồ sơ)
+                Route::prefix('/candidates')->name('candidates.')->group(function () {
+                    Route::get('/', [App\Http\Controllers\Employer\CandidateSearchController::class, 'index'])->name('index');
+                    Route::get('/{candidate}', [App\Http\Controllers\Employer\CandidateSearchController::class, 'show'])->name('show');
+                    Route::post('/{candidate}/unlock', [App\Http\Controllers\Employer\CandidateSearchController::class, 'unlock'])->name('unlock');
                 });
             });
 

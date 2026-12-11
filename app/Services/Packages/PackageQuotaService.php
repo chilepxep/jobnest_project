@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use App\Models\CvView;
 use App\Models\Employer;
+use App\Models\Application;
 
 class PackageQuotaService
 {
@@ -248,6 +249,54 @@ class PackageQuotaService
 
             return $order->fresh();
         });
+    }
+
+    /**
+     * Kiểm tra công ty có quyền xem liên hệ của 1 ứng viên hay không
+     * (Đã mở khóa lẻ trong cv_views HOẶC đã nộp vào tin có quyen_xem_cv_day_du = 1 của công ty).
+     */
+    public function canCompanyViewCandidate(Company $company, int $candidateId, ?int $cvId = null): bool
+    {
+        if ($this->hasUnlockedCandidateCv($company, $candidateId, $cvId)) {
+            return true;
+        }
+
+        return Application::where('candidate_id', $candidateId)
+            ->whereHas('job', function ($q) use ($company) {
+                $q->where('company_id', $company->id)
+                  ->where('quyen_xem_cv_day_du', true);
+            })
+            ->exists();
+    }
+
+    /**
+     * Lấy danh sách candidate_id (dạng map [id => true]) mà công ty ĐÃ có quyền xem liên hệ
+     * trong tập $candidateIds truyền vào (chỉ tốn tối đa 2 query, tránh N+1 ở trang danh sách).
+     */
+    public function getUnlockedCandidateMap(Company $company, array $candidateIds): array
+    {
+        if (empty($candidateIds)) {
+            return [];
+        }
+
+        // 1. Các ứng viên đã mở khóa lẻ trong cv_views
+        $fromCvViews = CvView::whereHas('employer', fn ($q) => $q->where('company_id', $company->id))
+            ->whereIn('candidate_id', $candidateIds)
+            ->pluck('candidate_id')
+            ->all();
+
+        // 2. Các ứng viên đã ứng tuyển vào tin đã mở Full CV của công ty
+        $fromFullCvJobs = Application::whereIn('candidate_id', $candidateIds)
+            ->whereHas('job', function ($q) use ($company) {
+                $q->where('company_id', $company->id)
+                  ->where('quyen_xem_cv_day_du', true);
+            })
+            ->pluck('candidate_id')
+            ->all();
+
+        $mergedIds = array_unique(array_merge($fromCvViews, $fromFullCvJobs));
+
+        return array_fill_keys($mergedIds, true);
     }
 
     private function getActiveOrders(Company $company): Collection
