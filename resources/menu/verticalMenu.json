@@ -86,16 +86,15 @@
             "menuHeader": "Thiết lập cá nhân"
         },
         {
+            "url": "/employer/profile",
             "name": "Thông tin cá nhân",
             "icon": "menu-icon icon-base bx bx-user",
-            "slug": "app-email",
-            "target": "_blank"
+            "slug": "employer.profile.edit"
         },
         {
             "name": "Đăng xuất",
             "icon": "menu-icon icon-base bx bx-log-out",
-            "slug": "app-email",
-            "target": "_blank"
+            "slug": "logout"
         },
         {
             "name": "Hổ trợ",

@@ -10,7 +10,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Spatie\Permission\Traits\HasRoles;
 use App\Notifications\VerifyEmailQueued;
-
+use App\Services\Storage\FileStorageService as StorageFileStorageService;
 class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
@@ -75,4 +75,13 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return $this->hasOne(Admin::class);
     }
+
+    public function getAvatarFullUrlAttribute(): string
+    {
+        return app(StorageFileStorageService::class)->url(
+            $this->avatar_url,
+            'images/default-avatar.png'
+        );
+    }
+
 }

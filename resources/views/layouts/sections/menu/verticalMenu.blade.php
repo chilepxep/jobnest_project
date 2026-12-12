@@ -21,8 +21,6 @@ use Illuminate\Support\Facades\Route;
     <ul class="menu-inner py-1">
         @foreach ($menuData[0]->menu as $menu)
 
-        {{-- adding active and open class if child is active --}}
-
         {{-- menu headers --}}
         @if (isset($menu->menuHeader))
         <li class="menu-header small text-uppercase">
@@ -35,19 +33,17 @@ use Illuminate\Support\Facades\Route;
         $activeClass = null;
         $currentRouteName = Route::currentRouteName();
 
-        if ($currentRouteName === $menu->slug) {
+        if (isset($menu->slug) && $currentRouteName === $menu->slug) {
         $activeClass = 'active';
-        }
-        elseif (isset($menu->submenu)) {
+        } elseif (isset($menu->submenu)) {
         if (gettype($menu->slug) === 'array') {
-        foreach($menu->slug as $slug){
-        if (str_contains($currentRouteName,$slug) and strpos($currentRouteName,$slug) === 0) {
+        foreach ($menu->slug as $slug) {
+        if (str_contains($currentRouteName, $slug) && strpos($currentRouteName, $slug) === 0) {
         $activeClass = 'active open';
         }
         }
-        }
-        else{
-        if (str_contains($currentRouteName,$menu->slug) and strpos($currentRouteName,$menu->slug) === 0) {
+        } else {
+        if (str_contains($currentRouteName, $menu->slug) && strpos($currentRouteName, $menu->slug) === 0) {
         $activeClass = 'active open';
         }
         }
@@ -55,24 +51,38 @@ use Illuminate\Support\Facades\Route;
         @endphp
 
         {{-- main menu --}}
-        <li class="menu-item {{$activeClass}}">
+        <li class="menu-item {{ $activeClass }}">
+            @if (($menu->slug ?? null) === 'logout')
+            <a href="{{ route('logout') }}" class="menu-link text-danger"
+                onclick="event.preventDefault(); document.getElementById('sidebar-logout-form').submit();">
+                @isset($menu->icon)
+                <i class="{{ $menu->icon }}"></i>
+                @endisset
+                <div>{{ isset($menu->name) ? __($menu->name) : '' }}</div>
+            </a>
+            <form id="sidebar-logout-form" method="POST" action="{{ route('logout') }}" class="d-none">
+                @csrf
+            </form>
+            @else
             <a href="{{ isset($menu->url) ? url($menu->url) : 'javascript:void(0);' }}"
-                class="{{ isset($menu->submenu) ? 'menu-link menu-toggle' : 'menu-link' }}" @if (isset($menu->target)
-                and !empty($menu->target)) target="_blank" @endif>
+                class="{{ isset($menu->submenu) ? 'menu-link menu-toggle' : 'menu-link' }}" @if (isset($menu->target) &&
+                !empty($menu->target)) target="_blank" @endif>
                 @isset($menu->icon)
                 <i class="{{ $menu->icon }}"></i>
                 @endisset
                 <div>{{ isset($menu->name) ? __($menu->name) : '' }}</div>
                 @isset($menu->badge)
-                <div class="badge rounded-pill bg-{{ $menu->badge[0] }} text-uppercase ms-auto">{{ $menu->badge[1] }}
+                <div class="badge rounded-pill bg-{{ $menu->badge[0] }} text-uppercase ms-auto">
+                    {{ $menu->badge[1] }}
                 </div>
                 @endisset
             </a>
 
             {{-- submenu --}}
             @isset($menu->submenu)
-            @include('layouts.sections.menu.submenu',['menu' => $menu->submenu])
+            @include('layouts.sections.menu.submenu', ['menu' => $menu->submenu])
             @endisset
+            @endif
         </li>
         @endif
         @endforeach

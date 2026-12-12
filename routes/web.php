@@ -162,11 +162,18 @@ Route::middleware(['auth'])->group(function () {
                 });
 
                 //tìm kiếm ứng viên
-                // Tìm kiếm ứng viên chủ động (Kho hồ sơ)
                 Route::prefix('/candidates')->name('candidates.')->group(function () {
                     Route::get('/', [App\Http\Controllers\Employer\CandidateSearchController::class, 'index'])->name('index');
                     Route::get('/{candidate}', [App\Http\Controllers\Employer\CandidateSearchController::class, 'show'])->name('show');
                     Route::post('/{candidate}/unlock', [App\Http\Controllers\Employer\CandidateSearchController::class, 'unlock'])->name('unlock');
+                });
+
+                //hồ sơ nhà tuyển dụng
+                Route::prefix('/profile')->name('profile.')->group(function () {
+                    Route::get('/', [App\Http\Controllers\Employer\ProfileController::class, 'edit'])->name('edit');
+                    Route::put('/', [App\Http\Controllers\Employer\ProfileController::class, 'update'])->name('update');
+                    Route::put('/password', [App\Http\Controllers\Employer\ProfileController::class, 'updatePassword'])->name('password');
+                    Route::delete('/avatar', [App\Http\Controllers\Employer\ProfileController::class, 'removeAvatar'])->name('avatar.destroy');
                 });
             });
 
