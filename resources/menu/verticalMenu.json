@@ -97,10 +97,10 @@
             "slug": "logout"
         },
         {
+            "url": "employer/support",
             "name": "Hổ trợ",
             "icon": "menu-icon icon-base bx bx-help-circle",
-            "slug": "app-email",
-            "target": "_blank"
+            "slug": "employer.support.index"
         }
     ]
 }

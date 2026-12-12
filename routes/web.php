@@ -175,6 +175,10 @@ Route::middleware(['auth'])->group(function () {
                     Route::put('/password', [App\Http\Controllers\Employer\ProfileController::class, 'updatePassword'])->name('password');
                     Route::delete('/avatar', [App\Http\Controllers\Employer\ProfileController::class, 'removeAvatar'])->name('avatar.destroy');
                 });
+
+                //Hỗ trợ
+                Route::get('/support', [App\Http\Controllers\Employer\SupportController::class, 'index'])->name('support.index');
+                Route::post('/support', [App\Http\Controllers\Employer\SupportController::class, 'store'])->name('support.store');
             });
 
         
