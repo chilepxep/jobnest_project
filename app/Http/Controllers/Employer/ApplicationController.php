@@ -15,10 +15,12 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use App\Models\Candidate;
 use App\Models\CvView;
 use App\Services\Packages\PackageQuotaService;
 use DomainException;
 use Illuminate\Validation\ValidationException;
+
 
 class ApplicationController extends Controller
 {
@@ -263,6 +265,60 @@ class ApplicationController extends Controller
 
         return back()->with('success', 'Đã mở khóa thông tin liên hệ và CV của ứng viên thành công!');
     }
+
+public function unlocked(Request $request)
+{
+    $user = Auth::user();
+    $companyId = $user->employer?->company_id;
+
+    if (!$companyId) {
+        return redirect()
+            ->route('employer.company.edit')
+            ->with('warning', 'Vui lòng cập nhật thông tin công ty trước khi xem danh sách ứng viên đã mở liên hệ.');
+    }
+
+    $keyword = trim((string) $request->input('q', ''));
+
+    // Gom theo candidate_id để tránh trùng nếu công ty mở nhiều CV của cùng 1 ứng viên
+    $unlockedSubquery = CvView::query()
+        ->join('employers', 'employers.id', '=', 'cv_views.employer_id')
+        ->where('employers.company_id', $companyId)
+        ->selectRaw('cv_views.candidate_id, MAX(cv_views.created_at) as unlocked_at')
+        ->groupBy('cv_views.candidate_id');
+
+    $query = Candidate::query()
+        ->with('user')
+        ->joinSub($unlockedSubquery, 'unlocked_cvs', function ($join) {
+            $join->on('unlocked_cvs.candidate_id', '=', 'candidates.id');
+        })
+        ->leftJoin('users', 'users.id', '=', 'candidates.user_id')
+        ->select([
+            'candidates.*',
+            'unlocked_cvs.unlocked_at',
+        ]);
+
+    if ($keyword !== '') {
+        $query->where(function ($q) use ($keyword) {
+            $q->where('candidates.ho_ten', 'like', "%{$keyword}%")
+              ->orWhere('users.email', 'like', "%{$keyword}%")
+              ->orWhere('users.phone', 'like', "%{$keyword}%")
+              ->orWhere('candidates.muc_tieu_nghe_nghiep', 'like', "%{$keyword}%");
+        });
+    }
+
+    $candidates = $query
+        ->orderByDesc('unlocked_cvs.unlocked_at')
+        ->paginate(15)
+        ->withQueryString();
+
+    $totalUnlocked = CvView::query()
+        ->join('employers', 'employers.id', '=', 'cv_views.employer_id')
+        ->where('employers.company_id', $companyId)
+        ->distinct('cv_views.candidate_id')
+        ->count('cv_views.candidate_id');
+
+    return view('employer.candidates.unlocked', compact('candidates', 'keyword', 'totalUnlocked'));
+}
 
     // ------------------------------------------------------------------
     // Hàm dùng chung (Query, Validate nghiệp vụ, Side-effects)

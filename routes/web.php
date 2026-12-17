@@ -11,11 +11,10 @@ use App\Http\Controllers\Employer\ApplicationExportController;
 use App\Http\Controllers\Employer\CandidateContactController;
 use App\Http\Controllers\Employer\CompanyProfileController;
 use App\Http\Controllers\Employer\PackageController;
+use App\Http\Controllers\HomeController;
 
 
-Route::get('/', function () {
-    return view('welcome');
-})->name('homepage');;
+Route::get('/', [HomeController::class, 'index'])->name('home');
 
 // Route lấy danh sách Quận/Huyện 
 Route::get('/api/districts/{province_id}', [App\Http\Controllers\Auth\EmployerAuthController::class, 'getDistricts'])->name('api.districts');
@@ -128,26 +127,25 @@ Route::middleware(['auth'])->group(function () {
 
             //Quản lý ứng viên
             Route::prefix('/applications')->name('applications.')->group(function () {
-                    // 1. Các route tĩnh đặt trên cùng
-                    Route::get('/', [ApplicationController::class, 'index'])->name('index');
+                // 1. Các route tĩnh đặt trên cùng
+                Route::get('/', [ApplicationController::class, 'index'])->name('index');
 
-                    Route::get('/export', [ApplicationExportController::class, 'index'])->name('export.index');
-                    Route::post('/export/precheck', [ApplicationExportController::class, 'precheck'])->name('export.precheck');
-                    Route::post('/export/list', [ApplicationExportController::class, 'exportList'])->name('export.list');
-                    Route::post('/export/cvs', [ApplicationExportController::class, 'exportCvs'])->name('export.cvs');
-                    Route::get('/by-job/{job}', [ApplicationExportController::class, 'jobApplications'])->name('by-job');
+                Route::get('/export', [ApplicationExportController::class, 'index'])->name('export.index');
+                Route::post('/export/precheck', [ApplicationExportController::class, 'precheck'])->name('export.precheck');
+                Route::post('/export/list', [ApplicationExportController::class, 'exportList'])->name('export.list');
+                Route::post('/export/cvs', [ApplicationExportController::class, 'exportCvs'])->name('export.cvs');
+                Route::get('/by-job/{job}', [ApplicationExportController::class, 'jobApplications'])->name('by-job');
+                
 
-                    Route::get('/contact', [CandidateContactController::class, 'index'])->name('contact.index');
+                Route::get('/contact', [CandidateContactController::class, 'index'])->name('contact.index');
 
-                    // 2. Các route có tham số động {application} đặt phía dưới
-                    Route::get('/{application}', [ApplicationController::class, 'show'])->name('show');
-                    Route::get('/{application}/popup', [ApplicationExportController::class, 'applicationPopup'])->name('popup');
-                    Route::patch('/{application}/status', [ApplicationController::class, 'updateStatus'])->name('update-status');
-                    Route::get('/{application}/cv', [ApplicationController::class, 'viewCv'])->name('cv');
-                    Route::post('/{application}/contact-email', [CandidateContactController::class, 'sendEmail'])->name('contact-email');
-                    // Nếu hàm unlockCv() nằm trong ApplicationController (nơi chứa index, show):
-                    Route::post('/{application}/unlock-cv', [ApplicationController::class, 'unlockCv'])->name('unlock-cv');
-                });
+                Route::get('/{application}', [ApplicationController::class, 'show'])->name('show');
+                Route::get('/{application}/popup', [ApplicationExportController::class, 'applicationPopup'])->name('popup');
+                Route::patch('/{application}/status', [ApplicationController::class, 'updateStatus'])->name('update-status');
+                Route::get('/{application}/cv', [ApplicationController::class, 'viewCv'])->name('cv');
+                Route::post('/{application}/contact-email', [CandidateContactController::class, 'sendEmail'])->name('contact-email');
+                
+            });
 
                 //quản lý dịch vụ
                 Route::prefix('packages')->name('packages.')->group(function () {
@@ -163,9 +161,11 @@ Route::middleware(['auth'])->group(function () {
 
                 //tìm kiếm ứng viên
                 Route::prefix('/candidates')->name('candidates.')->group(function () {
+                    Route::get('/unlocked', [ApplicationController::class, 'unlocked'])->name('unlocked');
                     Route::get('/', [App\Http\Controllers\Employer\CandidateSearchController::class, 'index'])->name('index');
                     Route::get('/{candidate}', [App\Http\Controllers\Employer\CandidateSearchController::class, 'show'])->name('show');
                     Route::post('/{candidate}/unlock', [App\Http\Controllers\Employer\CandidateSearchController::class, 'unlock'])->name('unlock');
+                    Route::post('/{application}/unlock-cv', [ApplicationController::class, 'unlockCv'])->name('unlock-cv');
                 });
 
                 //hồ sơ nhà tuyển dụng

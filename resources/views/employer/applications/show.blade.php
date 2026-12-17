@@ -248,7 +248,7 @@ $isRejected = $application->trang_thai === 'tu_choi';
                 <div class="d-flex flex-wrap gap-2">
                     {{-- 1. Mở khóa lẻ 1 ứng viên (gói xem_cv) --}}
                     @if ($quotaSummary['single_cv_remaining'] > 0)
-                    <form method="POST" action="{{ route('employer.applications.unlock-cv', $application) }}"
+                    <form method="POST" action="{{ route('employer.candidates.unlock-cv', $application) }}"
                         onsubmit="return confirm('Trừ 1 lượt mở khóa lẻ CV để xem SĐT, Email và tải CV của ứng viên này?');">
                         @csrf
                         <button type="submit" class="btn btn-primary btn-sm fw-semibold">

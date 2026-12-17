@@ -50,6 +50,12 @@
             "slug": "employer.applications.contact.index"
         },
         {
+            "url": "/employer/candidates/unlocked",
+            "name": "Ứng viên đã mở liên hệ",
+            "icon": "menu-icon icon-base bx bx-id-card",
+            "slug": "employer.candidates.unlocked"
+        },
+        {
             "url": "/employer/candidates",
             "name": "Tìm kiếm ứng viên",
             "icon": "menu-icon icon-base bx bx-street-view",

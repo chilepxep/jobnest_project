@@ -204,7 +204,7 @@
                     <i class="bx bx-message-rounded-dots me-1"></i> Chat Zalo hỗ trợ
                 </a>
                 <a href="mailto:{{ $support['email'] }}?subject=Tu van mua goi dich vu - {{ urlencode($company->ten_cong_ty) }}"
-                    class="btn btn-outline-primary bg-white">
+                    class="btn  bg-white">
                     <i class="bx bx-envelope me-1"></i> {{ $support['email'] }}
                 </a>
             </div>

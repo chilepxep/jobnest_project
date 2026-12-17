@@ -104,7 +104,8 @@ Tài khoản Quản trị công ty có toàn quyền cập nhật mục này.',
                     </div>
                     <div>
                         <div class="small text-muted">Hotline CSKH (8:00 – 17:30)</div>
-                        <a href="tel:19001234" class="fw-bold text-body fs-6">1900 1234</a>
+                        <a href="tel:19001234"
+                            class="fw-bold text-body fs-6">{{ config('jobnest.support.hotline') }}</a>
                         <div class="small text-muted">Thứ 2 – Thứ 7</div>
                     </div>
                 </div>
@@ -122,7 +123,7 @@ Tài khoản Quản trị công ty có toàn quyền cập nhật mục này.',
                     <div class="min-w-0">
                         <div class="small text-muted">Email hỗ trợ doanh nghiệp</div>
                         <a href="mailto:support@jobnest.vn" class="fw-bold text-body fs-6 text-truncate d-block">
-                            support@jobnest.vn
+                            {{ config('jobnest.support.email') }}
                         </a>
                         <div class="small text-muted">Phản hồi trong 2 giờ làm việc</div>
                     </div>
