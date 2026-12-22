@@ -34,4 +34,9 @@ class Cv extends Model
         return $this->hasMany(Application::class);
     }
 
+    public function cvViews(): HasMany
+    {
+        return $this->hasMany(CvView::class, 'cv_id');
+    }
+
 }

@@ -15,6 +15,7 @@ use App\Http\Controllers\Candidate\HomeController as CandidateHomeController;
 use App\Http\Controllers\Candidate\AuthController as CandidateAuthController;
 use App\Http\Controllers\Candidate\JobController as CandidateJobController;
 use App\Http\Controllers\Candidate\ProfileController as CandidateProfileController;
+use App\Http\Controllers\Candidate\CvController as CandidateCvController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\HomeController;
 
@@ -37,35 +38,47 @@ Route::prefix('candidate')->name('candidate.')->middleware('candidate.verified')
 
                 // Hồ sơ cá nhân ứng viên
             Route::prefix('profile')->name('profile.')->group(function () {
-            Route::get('/', [CandidateProfileController::class, 'edit'])->name('edit');
-            Route::put('/', [CandidateProfileController::class, 'update'])->name('update');
-            Route::delete('/avatar', [CandidateProfileController::class, 'removeAvatar'])->name('avatar.destroy');
+                Route::get('/', [CandidateProfileController::class, 'edit'])->name('edit');
+                Route::put('/', [CandidateProfileController::class, 'update'])->name('update');
+                Route::delete('/avatar', [CandidateProfileController::class, 'removeAvatar'])->name('avatar.destroy');
 
-            // Kỹ năng chuyên môn
-            Route::post('/skills', [CandidateProfileController::class, 'storeSkill'])->name('skills.store');
-            Route::delete('/skills/{skill}', [CandidateProfileController::class, 'destroySkill'])
-                ->whereNumber('skill')
-                ->name('skills.destroy');
+                // Kỹ năng chuyên môn
+                Route::post('/skills', [CandidateProfileController::class, 'storeSkill'])->name('skills.store');
+                Route::delete('/skills/{skill}', [CandidateProfileController::class, 'destroySkill'])
+                    ->whereNumber('skill')
+                    ->name('skills.destroy');
 
-            // Kinh nghiệm làm việc
-            Route::post('/experiences', [CandidateProfileController::class, 'storeExperience'])->name('experiences.store');
-            Route::put('/experiences/{experience}', [CandidateProfileController::class, 'updateExperience'])
-                ->whereNumber('experience')
-                ->name('experiences.update');
-            Route::delete('/experiences/{experience}', [CandidateProfileController::class, 'destroyExperience'])
-                ->whereNumber('experience')
-                ->name('experiences.destroy');
+                // Kinh nghiệm làm việc
+                Route::post('/experiences', [CandidateProfileController::class, 'storeExperience'])->name('experiences.store');
+                Route::put('/experiences/{experience}', [CandidateProfileController::class, 'updateExperience'])
+                    ->whereNumber('experience')
+                    ->name('experiences.update');
+                Route::delete('/experiences/{experience}', [CandidateProfileController::class, 'destroyExperience'])
+                    ->whereNumber('experience')
+                    ->name('experiences.destroy');
 
-            // Quá trình học vấn
-            Route::post('/educations', [CandidateProfileController::class, 'storeEducation'])->name('educations.store');
-            Route::put('/educations/{education}', [CandidateProfileController::class, 'updateEducation'])
-                ->whereNumber('education')
-                ->name('educations.update');
-            Route::delete('/educations/{education}', [CandidateProfileController::class, 'destroyEducation'])
-                ->whereNumber('education')
-                ->name('educations.destroy');
+                // Quá trình học vấn
+                Route::post('/educations', [CandidateProfileController::class, 'storeEducation'])->name('educations.store');
+                Route::put('/educations/{education}', [CandidateProfileController::class, 'updateEducation'])
+                    ->whereNumber('education')
+                    ->name('educations.update');
+                Route::delete('/educations/{education}', [CandidateProfileController::class, 'destroyEducation'])
+                    ->whereNumber('education')
+                    ->name('educations.destroy');
+            });
+            
+             // Quản lý CV (Tải lên từ máy tính & Danh sách CV chung)
+            Route::prefix('cvs')->name('cvs.')->group(function () {
+                Route::get('/', [CandidateCvController::class, 'index'])->name('index');
+                Route::post('/upload', [CandidateCvController::class, 'upload'])->name('upload');
+                Route::patch('/{cv}/rename', [CandidateCvController::class, 'rename'])->whereNumber('cv')->name('rename');
+                Route::patch('/{cv}/default', [CandidateCvController::class, 'setDefault'])->whereNumber('cv')->name('default');
+                Route::patch('/{cv}/toggle-public', [CandidateCvController::class, 'togglePublic'])->whereNumber('cv')->name('toggle-public');
+                Route::get('/{cv}/preview', [CandidateCvController::class, 'preview'])->whereNumber('cv')->name('preview');
+                Route::get('/{cv}/download', [CandidateCvController::class, 'download'])->whereNumber('cv')->name('download');
+                Route::delete('/{cv}', [CandidateCvController::class, 'destroy'])->whereNumber('cv')->name('destroy');
+            });
         });
-    });
 
     // Đăng ký ứng viên
     Route::middleware('guest')->group(function () {
