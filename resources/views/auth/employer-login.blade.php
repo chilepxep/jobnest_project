@@ -71,8 +71,9 @@
                 <div class="mb-3 form-password-toggle">
                     <div class="d-flex justify-content-between">
                         <label class="form-label" for="password">Mật khẩu</label>
-                        <a href="#">
-                            <small>Quên mật khẩu?</small>
+                        <a href="{{ route('employer.password.request') }}"
+                            class="small fw-semibold text-decoration-none" style="color: #696cff;">
+                            Quên mật khẩu?
                         </a>
                     </div>
                     <input type="password" class="form-control" id="password" name="password" placeholder="············"

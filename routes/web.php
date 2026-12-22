@@ -13,6 +13,7 @@ use App\Http\Controllers\Employer\CompanyProfileController;
 use App\Http\Controllers\Employer\PackageController;
 use App\Http\Controllers\Candidate\HomeController as CandidateHomeController;
 use App\Http\Controllers\Candidate\AuthController as CandidateAuthController;
+use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\HomeController;
 
 
@@ -28,6 +29,17 @@ Route::prefix('candidate')->name('candidate.')->middleware('candidate.verified')
         Route::post('/login', [CandidateAuthController::class, 'login'])->name('login.submit');
         Route::get('/register', [CandidateAuthController::class, 'showRegister'])->name('register');
         Route::post('/register', [CandidateAuthController::class, 'register'])->name('register.submit');
+
+        // Quên mật khẩu & Đặt lại mật khẩu
+        Route::get('/forgot-password', [PasswordResetController::class, 'showLinkRequestForm'])
+            ->name('password.request');
+        Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLinkEmail'])
+            ->middleware('throttle:3,1')
+            ->name('password.email');
+        Route::get('/reset-password/{token}', [PasswordResetController::class, 'showResetForm'])
+            ->name('password.reset');
+        Route::post('/reset-password', [PasswordResetController::class, 'reset'])
+            ->name('password.update');
     });
 });
 
@@ -49,6 +61,17 @@ Route::middleware('guest')->group(function () {
     // Đăng ký thông tin Công ty (Bước 2)
     Route::get('/register-company', [EmployerAuthController::class, 'showRegisterStep2'])->name('employer.register.step2');
     Route::post('/register-company', [EmployerAuthController::class, 'processStep2']);
+
+    // Quên mật khẩu & Đặt lại mật khẩu - Nhà tuyển dụng
+    Route::get('/employer/forgot-password', [PasswordResetController::class, 'showLinkRequestForm'])
+        ->name('employer.password.request');
+    Route::post('/employer/forgot-password', [PasswordResetController::class, 'sendResetLinkEmail'])
+        ->middleware('throttle:3,1')
+        ->name('employer.password.email');
+    Route::get('/employer/reset-password/{token}', [PasswordResetController::class, 'showResetForm'])
+        ->name('employer.password.reset');
+    Route::post('/employer/reset-password', [PasswordResetController::class, 'reset'])
+        ->name('employer.password.update');
 });
 
 

@@ -64,6 +64,10 @@
                                     Ghi nhớ đăng nhập
                                 </label>
                             </div>
+                            <a href="{{ route('candidate.password.request') }}"
+                                class="small text-brand fw-semibold text-decoration-none">
+                                Quên mật khẩu?
+                            </a>
                         </div>
 
                         <button type="submit" class="btn btn-brand w-100 py-2 rounded-3">

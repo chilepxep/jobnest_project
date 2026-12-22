@@ -10,6 +10,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Spatie\Permission\Traits\HasRoles;
 use App\Notifications\VerifyEmailQueued;
+use App\Notifications\ResetPasswordQueued;
 use App\Services\Storage\FileStorageService as StorageFileStorageService;
 class User extends Authenticatable implements MustVerifyEmail
 {
@@ -52,6 +53,11 @@ class User extends Authenticatable implements MustVerifyEmail
     public function sendEmailVerificationNotification()
     {
         $this->notify(new VerifyEmailQueued);
+    }
+
+        public function sendPasswordResetNotification($token): void
+    {
+        $this->notify(new ResetPasswordQueued($token));
     }
 
     public function getAuthPassword()
