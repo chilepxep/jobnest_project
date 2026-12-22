@@ -13,6 +13,8 @@ use App\Http\Controllers\Employer\CompanyProfileController;
 use App\Http\Controllers\Employer\PackageController;
 use App\Http\Controllers\Candidate\HomeController as CandidateHomeController;
 use App\Http\Controllers\Candidate\AuthController as CandidateAuthController;
+use App\Http\Controllers\Candidate\JobController as CandidateJobController;
+use App\Http\Controllers\Candidate\ProfileController as CandidateProfileController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\HomeController;
 
@@ -22,6 +24,48 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 // Cổng Người tìm việc
 Route::prefix('candidate')->name('candidate.')->middleware('candidate.verified')->group(function () {
     Route::get('/', [CandidateHomeController::class, 'index'])->name('home');
+    // Tìm kiếm & Chi tiết việc làm (Công khai)
+        Route::get('/jobs', [CandidateJobController::class, 'index'])->name('jobs.index');
+        Route::get('/jobs/{slug}', [CandidateJobController::class, 'show'])->name('jobs.show');
+
+        //yêu cầu đăng nhập tài khoản Ứng viên
+        Route::middleware('auth')->group(function () {
+            //Lưu công việc
+            Route::post('/jobs/{job}/save', [CandidateJobController::class, 'toggleSave'])
+                ->whereNumber('job')
+                ->name('jobs.save');
+
+                // Hồ sơ cá nhân ứng viên
+            Route::prefix('profile')->name('profile.')->group(function () {
+            Route::get('/', [CandidateProfileController::class, 'edit'])->name('edit');
+            Route::put('/', [CandidateProfileController::class, 'update'])->name('update');
+            Route::delete('/avatar', [CandidateProfileController::class, 'removeAvatar'])->name('avatar.destroy');
+
+            // Kỹ năng chuyên môn
+            Route::post('/skills', [CandidateProfileController::class, 'storeSkill'])->name('skills.store');
+            Route::delete('/skills/{skill}', [CandidateProfileController::class, 'destroySkill'])
+                ->whereNumber('skill')
+                ->name('skills.destroy');
+
+            // Kinh nghiệm làm việc
+            Route::post('/experiences', [CandidateProfileController::class, 'storeExperience'])->name('experiences.store');
+            Route::put('/experiences/{experience}', [CandidateProfileController::class, 'updateExperience'])
+                ->whereNumber('experience')
+                ->name('experiences.update');
+            Route::delete('/experiences/{experience}', [CandidateProfileController::class, 'destroyExperience'])
+                ->whereNumber('experience')
+                ->name('experiences.destroy');
+
+            // Quá trình học vấn
+            Route::post('/educations', [CandidateProfileController::class, 'storeEducation'])->name('educations.store');
+            Route::put('/educations/{education}', [CandidateProfileController::class, 'updateEducation'])
+                ->whereNumber('education')
+                ->name('educations.update');
+            Route::delete('/educations/{education}', [CandidateProfileController::class, 'destroyEducation'])
+                ->whereNumber('education')
+                ->name('educations.destroy');
+        });
+    });
 
     // Đăng ký ứng viên
     Route::middleware('guest')->group(function () {

@@ -190,6 +190,124 @@
             padding: 0.6rem 1rem;
         }
     }
+
+    /* ===== SPECIAL JOB CARD & BADGES ===== */
+    .job-card-special {
+        position: relative;
+        overflow: visible !important;
+        border: 1px solid #eceef1;
+        border-radius: 1rem;
+        background: #fff;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    .job-card-special:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 12px 28px rgba(56, 69, 81, 0.09);
+        border-color: var(--brand-border);
+    }
+
+    /* Quyền Highlight: viền và nền ánh ấm nhẹ nổi bật hẳn */
+    .job-card-special.is-highlight {
+        border: 1.5px solid rgba(239, 68, 68, 0.35);
+        background: linear-gradient(180deg, #fffafa 0%, #ffffff 100%);
+        box-shadow: 0 6px 20px rgba(239, 68, 68, 0.07);
+    }
+
+    .job-card-special.is-highlight:hover {
+        border-color: rgba(239, 68, 68, 0.6);
+        box-shadow: 0 12px 28px rgba(239, 68, 68, 0.12);
+    }
+
+    /* Tiêu đề tô đỏ cam cho tin Highlight */
+    .job-title-highlight {
+        color: #e53935 !important;
+    }
+
+    .job-title-highlight:hover {
+        color: #c62828 !important;
+    }
+
+    /* Huy hiệu ngọn lửa + ngôi sao ở góc trên trái card/logo */
+    .job-flame-badge {
+        position: absolute;
+        top: -10px;
+        left: -8px;
+        width: 30px;
+        height: 32px;
+        z-index: 3;
+        filter: drop-shadow(0 3px 6px rgba(234, 88, 12, 0.35));
+        pointer-events: none;
+    }
+
+    /* Nhãn viên thuốc HOT & GẤP kiểu đặc */
+    .badge-hot-pill {
+        display: inline-flex;
+        align-items: center;
+        background: linear-gradient(135deg, #d32f2f 0%, #b71c1c 100%);
+        color: #ffffff;
+        font-size: 0.7rem;
+        font-weight: 700;
+        letter-spacing: 0.4px;
+        padding: 0.22rem 0.65rem;
+        border-radius: 999px;
+        line-height: 1.2;
+    }
+
+    .badge-urgent-pill {
+        display: inline-flex;
+        align-items: center;
+        background: linear-gradient(135deg, #f57c00 0%, #e65100 100%);
+        color: #ffffff;
+        font-size: 0.7rem;
+        font-weight: 700;
+        letter-spacing: 0.4px;
+        padding: 0.22rem 0.65rem;
+        border-radius: 999px;
+        line-height: 1.2;
+    }
+
+    /* Chip lương & địa điểm kiểu viên thuốc gọn gàng */
+    .job-meta-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        background-color: #f1f3f5;
+        color: #384551;
+        font-size: 0.78rem;
+        font-weight: 500;
+        padding: 0.3rem 0.75rem;
+        border-radius: 999px;
+        white-space: nowrap;
+    }
+
+    /* Nút lưu tin hình tròn viền mượt */
+    .btn-save-circle {
+        width: 34px;
+        height: 34px;
+        padding: 0;
+        border-radius: 50%;
+        border: 1.5px solid #d1d5db;
+        background: #fff;
+        color: #6b7280;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        transition: all 0.15s ease;
+    }
+
+    .btn-save-circle:hover {
+        border-color: var(--brand);
+        color: var(--brand);
+        background: var(--brand-soft);
+    }
+
+    .btn-save-circle.is-saved {
+        border-color: var(--brand);
+        background: var(--brand);
+        color: #fff;
+    }
     </style>
     @stack('styles')
 </head>

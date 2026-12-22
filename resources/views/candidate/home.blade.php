@@ -195,6 +195,7 @@ $searchAction = \Illuminate\Support\Facades\Route::has('candidate.jobs.index')
             $isHot = $job->hot_until && \Carbon\Carbon::parse($job->hot_until)->isFuture();
             $isUrgent = $job->urgent_until && \Carbon\Carbon::parse($job->urgent_until)->isFuture();
             $isHighlight = $job->highlight_until && \Carbon\Carbon::parse($job->highlight_until)->isFuture();
+            $hasSpecial = $isHot || $isUrgent || $isHighlight;
             $isSaved = in_array($job->id, $savedJobIds, true);
 
             if ($job->luong_thoa_thuan) {
@@ -220,9 +221,31 @@ $searchAction = \Illuminate\Support\Facades\Route::has('candidate.jobs.index')
             @endphp
 
             <div class="col-md-6 col-lg-4">
-                <div class="job-card h-100 p-3 d-flex flex-column {{ $isHighlight ? 'is-highlight' : '' }}">
-                    <div class="d-flex gap-3 mb-2">
-                        <a href="{{ $companyUrl }}" class="company-logo-box">
+                <div class="job-card-special h-100 p-3 d-flex flex-column {{ $isHighlight ? 'is-highlight' : '' }}">
+                    {{-- Huy hiệu ngọn lửa ngôi sao ở góc trên trái nếu có quyền đặc biệt --}}
+                    @if ($hasSpecial)
+                    <span class="job-flame-badge" title="Tin tuyển dụng nổi bật">
+                        <svg viewBox="0 0 36 38" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <defs>
+                                <linearGradient id="flameGradHome{{ $job->id }}" x1="4" y1="36" x2="32" y2="2"
+                                    gradientUnits="userSpaceOnUse">
+                                    <stop stop-color="#ff6d00" />
+                                    <stop offset="0.6" stop-color="#ff9100" />
+                                    <stop offset="1" stop-color="#ffc400" />
+                                </linearGradient>
+                            </defs>
+                            <path
+                                d="M18 36C27.4 36 34 29.2 34 20.5C34 14.5 31.8 8.2 32.8 2.2C27.5 4.2 24.2 7.2 22.8 9.2C20.8 5.2 17.5 3 14.5 1.8C15.2 6.8 11.2 10.5 7.2 14.5C3.8 17.9 2 21.8 2 25.5C2 31.5 8.8 36 18 36Z"
+                                fill="url(#flameGradHome{{ $job->id }})" />
+                            <path
+                                d="M18 13.5L19.85 17.25L24 17.85L21 20.78L21.71 24.9L18 22.95L14.29 24.9L15 20.78L12 17.85L16.15 17.25L18 13.5Z"
+                                fill="#ffffff" />
+                        </svg>
+                    </span>
+                    @endif
+
+                    <div class="d-flex gap-3 mb-3 align-items-start">
+                        <a href="{{ $companyUrl }}" class="company-logo-box" style="width: 62px; height: 62px;">
                             @if ($logoUrl)
                             <img src="{{ $logoUrl }}" alt="{{ $job->company->ten_cong_ty }}">
                             @else
@@ -231,33 +254,36 @@ $searchAction = \Illuminate\Support\Facades\Route::has('candidate.jobs.index')
                             </span>
                             @endif
                         </a>
-                        <div class="min-w-0 flex-grow-1">
+
+                        <div class="flex-grow-1 overflow-hidden" style="min-width: 0;">
+                            @if ($isHot || $isUrgent)
                             <div class="d-flex gap-1 flex-wrap mb-1">
                                 @if ($isHot)
-                                <span class="badge bg-danger bg-opacity-10 text-danger">HOT</span>
+                                <span class="badge-hot-pill">HOT</span>
                                 @endif
                                 @if ($isUrgent)
-                                <span class="badge bg-warning bg-opacity-25 text-dark">GẤP</span>
+                                <span class="badge-urgent-pill">GẤP</span>
                                 @endif
                             </div>
+                            @endif
+
                             <a href="{{ $jobUrl }}" title="{{ $job->tieu_de }}"
-                                class="fw-bold text-dark text-decoration-none job-title-clamp mb-1">
+                                class="fw-bold text-dark text-decoration-none d-block text-truncate {{ $isHighlight ? 'job-title-highlight' : '' }}">
                                 {{ $job->tieu_de }}
                             </a>
-                            <a href="{{ $companyUrl }}"
-                                class="small text-muted text-decoration-none d-block text-truncate">
+                            <a href="{{ $companyUrl }}" title="{{ $job->company->ten_cong_ty }}"
+                                class="small text-muted text-decoration-none d-block text-truncate text-uppercase mt-1"
+                                style="font-size: 0.78rem;">
                                 {{ $job->company->ten_cong_ty }}
                             </a>
                         </div>
                     </div>
 
-                    <div class="mt-auto pt-2 d-flex align-items-center justify-content-between gap-2">
-                        <div class="d-flex flex-wrap gap-2 small">
-                            <span class="badge bg-brand-soft text-brand fw-semibold">{{ $salaryText }}</span>
+                    <div class="mt-auto d-flex align-items-center justify-content-between gap-2">
+                        <div class="d-flex flex-wrap gap-2">
+                            <span class="job-meta-pill">{{ $salaryText }}</span>
                             @if ($primaryLoc?->province)
-                            <span class="badge bg-surface text-muted fw-normal">
-                                {{ $primaryLoc->province->ten_tinh }}
-                            </span>
+                            <span class="job-meta-pill">{{ $primaryLoc->province->ten_tinh }}</span>
                             @endif
                         </div>
 
@@ -265,18 +291,15 @@ $searchAction = \Illuminate\Support\Facades\Route::has('candidate.jobs.index')
                         \Illuminate\Support\Facades\Route::has('candidate.jobs.save'))
                         <form method="POST" action="{{ route('candidate.jobs.save', $job->id) }}">
                             @csrf
-                            <button type="submit"
-                                class="btn btn-sm rounded-circle {{ $isSaved ? 'btn-brand' : 'btn-light text-muted' }}"
-                                style="width: 32px; height: 32px; padding: 0;"
+                            <button type="submit" class="btn-save-circle {{ $isSaved ? 'is-saved' : '' }}"
                                 title="{{ $isSaved ? 'Bỏ lưu' : 'Lưu việc làm' }}">
-                                <i class="bx {{ $isSaved ? 'bxs-bookmark' : 'bx-bookmark' }}"></i>
+                                <i class="bx {{ $isSaved ? 'bxs-heart' : 'bx-heart' }} fs-6"></i>
                             </button>
                         </form>
                         @else
-                        <a href="{{ $safeRoute('candidate.login') }}"
-                            class="btn btn-sm btn-light rounded-circle text-muted d-inline-flex align-items-center justify-content-center"
-                            style="width: 32px; height: 32px; padding: 0;" title="Lưu việc làm">
-                            <i class="bx bx-bookmark"></i>
+                        <a href="{{ $safeRoute('candidate.login') }}" class="btn-save-circle text-decoration-none"
+                            title="Đăng nhập để lưu việc">
+                            <i class="bx bx-heart fs-6"></i>
                         </a>
                         @endif
                     </div>
