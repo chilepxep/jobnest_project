@@ -11,10 +11,25 @@ use App\Http\Controllers\Employer\ApplicationExportController;
 use App\Http\Controllers\Employer\CandidateContactController;
 use App\Http\Controllers\Employer\CompanyProfileController;
 use App\Http\Controllers\Employer\PackageController;
+use App\Http\Controllers\Candidate\HomeController as CandidateHomeController;
+use App\Http\Controllers\Candidate\AuthController as CandidateAuthController;
 use App\Http\Controllers\HomeController;
 
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
+
+// Cổng Người tìm việc
+Route::prefix('candidate')->name('candidate.')->middleware('candidate.verified')->group(function () {
+    Route::get('/', [CandidateHomeController::class, 'index'])->name('home');
+
+    // Đăng ký ứng viên
+    Route::middleware('guest')->group(function () {
+        Route::get('/login', [CandidateAuthController::class, 'showLogin'])->name('login');
+        Route::post('/login', [CandidateAuthController::class, 'login'])->name('login.submit');
+        Route::get('/register', [CandidateAuthController::class, 'showRegister'])->name('register');
+        Route::post('/register', [CandidateAuthController::class, 'register'])->name('register.submit');
+    });
+});
 
 // Route lấy danh sách Quận/Huyện 
 Route::get('/api/districts/{province_id}', [App\Http\Controllers\Auth\EmployerAuthController::class, 'getDistricts'])->name('api.districts');
@@ -47,17 +62,21 @@ Route::get('/email/verify/{id}/{hash}', function (Request $request, $id, $hash) 
         abort(403, 'Đường dẫn xác thực không hợp lệ hoặc đã bị thay đổi.');
     }
 
-    // Kiểm tra xem đã bấm trước đó chưa
     if (! $user->hasVerifiedEmail()) {
         $user->markEmailAsVerified();
         event(new Verified($user));
         $message = '🎉 Tuyệt vời! Bạn đã xác thực email thành công.';
     } else {
-        // Nếu đã bấm rồi thì báo thông báo khác
         $message = 'Tài khoản của bạn đã được xác thực từ trước.';
     }
 
     Auth::login($user);
+
+    // Rẽ nhánh theo vai trò sau khi xác thực xong
+    if ($user->role === 'candidate') {
+        return redirect()->route('candidate.home')->with('success', $message);
+    }
+
     return redirect()->route('employer.pending')->with('success', $message);
 })->middleware(['signed'])->name('verification.verify');
 
@@ -66,26 +85,50 @@ Route::get('/email/verify/{id}/{hash}', function (Request $request, $id, $hash) 
 // ==========================================
 Route::middleware(['auth'])->group(function () {
     
+    // Đăng xuất riêng cho ứng viên
+    Route::post('/candidate/logout', [CandidateAuthController::class, 'logout'])
+        ->name('candidate.logout');
+        
     // Đăng xuất
     Route::post('/logout', [EmployerAuthController::class, 'logout'])->name('logout');
 
     //Xác thực mail
-    Route::get('/email/verify', function () {
+    Route::get('/email/verify', function (Request $request) {
+        $user = $request->user();
+
+        if ($user->hasVerifiedEmail()) {
+            return $user->role === 'candidate'
+                ? redirect()->route('candidate.home')
+                : redirect()->route('employer.pending');
+        }
+
+        if ($user->role === 'candidate') {
+            return view('candidate.auth.verify-email');
+        }
+
         return view('auth.verify-email');
     })->name('verification.notice');
+
+    // Đổi email khi chưa xác thực
+    Route::post('/candidate/email/change', [CandidateAuthController::class, 'changeEmail'])
+        ->middleware(['throttle:3,1'])
+        ->name('candidate.verification.change-email');
 
    Route::post('/email/change', [\App\Http\Controllers\Auth\EmployerAuthController::class, 'changeEmail'])->name('verification.change-email');
     
 
     // 3. Xử lý nút "Gửi lại email xác thực"
     Route::post('/email/verification-notification', function (Request $request) {
-    if ($request->user()->hasVerifiedEmail()) {
-        return redirect()->route('employer.pending')
-                         ->with('success', 'Tài khoản của bạn đã được xác thực trước đó!');
-    }
-    $request->user()->sendEmailVerificationNotification();
-    return back()->with('status', 'verification-link-sent');
+        $user = $request->user();
 
+        if ($user->hasVerifiedEmail()) {
+            $redirectRoute = $user->role === 'candidate' ? 'candidate.home' : 'employer.pending';
+            return redirect()->route($redirectRoute)
+                ->with('success', 'Tài khoản của bạn đã được xác thực trước đó!');
+        }
+
+        $user->sendEmailVerificationNotification();
+        return back()->with('status', 'verification-link-sent');
     })->middleware(['throttle:3,1'])->name('verification.send');
     
 

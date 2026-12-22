@@ -16,6 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
         
         $middleware->alias([
             'employer.approved'     => \App\Http\Middleware\CheckEmployerApproved::class,  
+            'candidate.verified' => \App\Http\Middleware\EnsureCandidateVerified::class,
         ]);
 
         $middleware->redirectUsersTo(function (Request $request) {
@@ -36,4 +37,4 @@ return Application::configure(basePath: dirname(__DIR__))
                 ->withInput($request->except('password', '_token'))
                 ->with('error', 'Phiên làm việc đã hết hạn do bạn treo máy quá lâu. Vui lòng thao tác lại.');
     });
-    })->create();
+})->create();

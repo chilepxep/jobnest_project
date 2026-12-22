@@ -477,7 +477,7 @@
                 {{-- Cụm nút bên phải --}}
                 <div
                     class="d-flex flex-column flex-lg-row align-items-stretch align-items-lg-center gap-2 mt-2 mt-lg-0">
-                    <a href="{{ url('/jobs') }}"
+                    <a href="{{ route('candidate.home') }}"
                         class="btn btn-pill-soft d-inline-flex align-items-center justify-content-center gap-2">
                         <i class="bx bxs-briefcase fs-6"></i>
                         <span>Dành cho người tìm việc</span>
@@ -1038,7 +1038,8 @@
                         <li><a href="{{ $registerUrl }}" class="text-muted text-decoration-none">Đăng ký Nhà tuyển
                                 dụng</a></li>
                         <li>Hotline: <strong class="text-dark">{{ config('jobnest.support.hotline') }}</strong> · Email:
-                            <strong class="text-dark">{{ config('jobnest.support.email') }}</strong></li>
+                            <strong class="text-dark">{{ config('jobnest.support.email') }}</strong>
+                        </li>
                     </ul>
                 </div>
             </div>
