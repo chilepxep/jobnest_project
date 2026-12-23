@@ -17,6 +17,7 @@ use App\Http\Controllers\Candidate\JobController as CandidateJobController;
 use App\Http\Controllers\Candidate\ProfileController as CandidateProfileController;
 use App\Http\Controllers\Candidate\CvController as CandidateCvController;
 use App\Http\Controllers\Candidate\CvBuilderController as CandidateCvBuilderController;
+use App\Http\Controllers\Candidate\ApplicationController as CandidateApplicationController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\HomeController;
 
@@ -90,6 +91,14 @@ Route::prefix('candidate')->name('candidate.')->middleware('candidate.verified')
                 Route::get('/{cv}/preview', [CandidateCvBuilderController::class, 'preview'])->whereNumber('cv')->name('preview');
                 Route::get('/{cv}/pdf', [CandidateCvBuilderController::class, 'pdf'])->whereNumber('cv')->name('pdf');
             });
+
+            // Ứng tuyển việc làm & Lịch sử ứng tuyển
+            Route::post('/jobs/{job}/apply', [CandidateApplicationController::class, 'store'])
+                ->whereNumber('job')
+                ->name('jobs.apply');
+
+            Route::get('/applications', [CandidateApplicationController::class, 'index'])
+                ->name('applications.index');
         });
 
     // Đăng ký ứng viên

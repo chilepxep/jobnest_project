@@ -10,6 +10,9 @@ use App\Models\Province;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use App\Models\Application;
+use App\Models\Candidate;
+
 
 class JobController extends Controller
 {
@@ -257,12 +260,42 @@ class JobController extends Controller
             ->take(4)
             ->get();
 
+        $completion = null;
+        $candidateCvs = collect();
+        $existingApplication = null;
+
+        /** @var \App\Models\User|null $user */
+            $user = Auth::user();
+
+        if ($user && $user->role === 'candidate') {
+            $candidate = Candidate::where('user_id', $user->id)
+                ->with('user')
+                ->withCount(['industries', 'skills', 'cvs', 'experiences', 'educations'])
+                ->first();
+
+            if ($candidate) {
+                $completion = $candidate->profileCompletion();
+                $candidateCvs = $candidate->cvs()
+                    ->orderByDesc('is_default')
+                    ->orderByDesc('updated_at')
+                    ->get(['id', 'ten_cv', 'loai', 'is_default', 'updated_at']);
+
+                $existingApplication = Application::where('job_id', $job->id)
+                    ->where('candidate_id', $candidate->id)
+                    ->with('cv:id,ten_cv')
+                    ->first();
+            }
+        }
+
         return view('candidate.jobs.show', [
             'job'          => $job,
             'isExpired'    => $isExpired,
             'isSaved'      => $isSaved,
             'application'  => $application,
             'relatedJobs'  => $relatedJobs,
+            'completion'          => $completion,
+            'candidateCvs'        => $candidateCvs,
+            'existingApplication' => $existingApplication,
             'workTypes'    => self::WORK_TYPES,
             'levels'       => self::LEVELS,
             'companySizes' => self::COMPANY_SIZES,

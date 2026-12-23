@@ -160,32 +160,29 @@ $companyUrl = $safeRoute('candidate.companies.show', ['slug' => $job->company->s
 
                     {{-- Cụm nút hành động --}}
                     <div class="d-flex flex-wrap gap-2">
-                        @if ($application)
-                        <button type="button" class="btn btn-success rounded-3 px-4 py-2" disabled>
-                            <i class="bx bx-check-circle me-1"></i>Đã ứng tuyển
-                            ({{ \Carbon\Carbon::parse($application->ngay_ung_tuyen)->format('d/m/Y') }})
+                        @if ($isExpired)
+                        <button type="button" class="btn btn-secondary rounded-pill px-4" disabled>
+                            <i class="bx bx-time-five me-1"></i>Đã hết hạn nộp hồ sơ
                         </button>
-                        @elseif ($isExpired)
-                        <button type="button" class="btn btn-secondary rounded-3 px-4 py-2" disabled>
-                            <i class="bx bx-time me-1"></i>Tin đã hết hạn nộp hồ sơ
-                        </button>
-                        @elseif (auth()->check() && auth()->user()->role === 'candidate')
-                        @if (\Illuminate\Support\Facades\Route::has('candidate.jobs.apply'))
-                        <button type="button" class="btn btn-brand rounded-3 px-4 py-2 flex-grow-1 flex-sm-grow-0"
-                            data-bs-toggle="modal" data-bs-target="#applyJobModal">
-                            <i class="bx bx-send me-1"></i>Ứng tuyển ngay
-                        </button>
-                        @else
-                        <button type="button" class="btn btn-brand rounded-3 px-4 py-2 flex-grow-1 flex-sm-grow-0"
-                            disabled title="Tính năng nộp hồ sơ sẽ kích hoạt ở bước Quản lý CV & Ứng tuyển">
-                            <i class="bx bx-send me-1"></i>Ứng tuyển ngay
-                        </button>
-                        @endif
-                        @else
-                        <a href="{{ route('candidate.login') }}"
-                            class="btn btn-brand rounded-3 px-4 py-2 flex-grow-1 flex-sm-grow-0">
-                            <i class="bx bx-log-in me-1"></i>Đăng nhập để ứng tuyển
+                        @elseif (! auth()->check() || auth()->user()->role !== 'candidate')
+                        <a href="{{ route('candidate.login') }}" class="btn btn-brand rounded-pill px-4">
+                            <i class="bx bx-send me-1"></i>Đăng nhập để ứng tuyển
                         </a>
+                        @elseif ($existingApplication)
+                        <a href="{{ route('candidate.applications.index') }}" class="btn btn-success rounded-pill px-4">
+                            <i class="bx bx-check-circle me-1"></i>Đã ứng tuyển
+                            ({{ $existingApplication->ngay_ung_tuyen?->format('d/m/Y') }})
+                        </a>
+                        @elseif ($completion && ! $completion['can_apply'])
+                        <button type="button" class="btn btn-warning text-dark fw-semibold rounded-pill px-4"
+                            data-bs-toggle="modal" data-bs-target="#incompleteProfileModal">
+                            <i class="bx bx-lock-alt me-1"></i>Hoàn thiện hồ sơ để ứng tuyển
+                        </button>
+                        @else
+                        <button type="button" class="btn btn-brand rounded-pill px-4" data-bs-toggle="modal"
+                            data-bs-target="#applyJobModal">
+                            <i class="bx bx-send me-1"></i>Ứng tuyển ngay
+                        </button>
                         @endif
 
                         @if (auth()->check() && auth()->user()->role === 'candidate')
@@ -369,4 +366,130 @@ $companyUrl = $safeRoute('candidate.companies.show', ['slug' => $job->company->s
         </div>
     </div>
 </section>
+
+{{-- ==================== MODAL 1: CẢNH BÁO CHƯA ĐỦ ĐIỀU KIỆN HỒ SƠ ==================== --}}
+@if (auth()->check() && auth()->user()->role === 'candidate' && $completion && ! $completion['can_apply'])
+<div class="modal fade" id="incompleteProfileModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 rounded-4 shadow">
+            <div class="modal-header border-bottom-0 pb-0">
+                <h5 class="modal-title fw-bold">
+                    <i class="bx bx-error-circle text-warning me-1"></i>Chưa đủ điều kiện ứng tuyển
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p class="small text-muted mb-3">
+                    Để đảm bảo hồ sơ đầy đủ khi gửi tới <strong>{{ $job->company->ten_cong_ty }}</strong>, bạn cần bổ
+                    sung các mục bắt buộc sau:
+                </p>
+                <ul class="list-unstyled small bg-surface rounded-3 p-3 d-flex flex-column gap-2 mb-3">
+                    @foreach ($completion['missing_required'] as $missing)
+                    <li><i class="bx bx-x-circle text-danger me-1"></i>{{ $missing }}</li>
+                    @endforeach
+                </ul>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{{ route('candidate.profile.edit') }}"
+                        class="btn btn-brand btn-sm rounded-3 flex-grow-1 py-2">
+                        <i class="bx bx-user-check me-1"></i>Cập nhật Hồ sơ cá nhân
+                    </a>
+                    <a href="{{ route('candidate.cvs.index') }}"
+                        class="btn btn-outline-primary btn-sm rounded-3 flex-grow-1 py-2">
+                        <i class="bx bx-file me-1"></i>Tải lên / Tạo CV
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+@endif
+
+{{-- ==================== MODAL 2: CHỌN CV & NỘP ĐƠN ỨNG TUYỂN ==================== --}}
+@if (auth()->check() && auth()->user()->role === 'candidate' && $completion && $completion['can_apply'] && !
+$existingApplication && ! $isExpired)
+<div class="modal fade" id="applyJobModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 rounded-4 shadow">
+            <form method="POST" action="{{ route('candidate.jobs.apply', $job->id) }}">
+                @csrf
+                <div class="modal-header border-bottom">
+                    <div>
+                        <h5 class="modal-title fw-bold mb-0">Ứng tuyển: {{ $job->tieu_de }}</h5>
+                        <div class="small text-muted">{{ $job->company->ten_cong_ty }}</div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <label class="form-label small fw-bold mb-0">
+                            1. Chọn CV ứng tuyển <span class="text-danger">*</span>
+                        </label>
+                        <a href="{{ route('candidate.cvs.index') }}" target="_blank"
+                            class="small text-brand text-decoration-none">
+                            <i class="bx bx-plus-circle me-1"></i>Tải lên / Tạo CV mới
+                        </a>
+                    </div>
+
+                    <div class="d-flex flex-column gap-2 mb-4">
+                        @foreach ($candidateCvs as $cvItem)
+                        @php
+                        $isChecked = old('cv_id') ? (int) old('cv_id') === $cvItem->id : ($cvItem->is_default ||
+                        $loop->first);
+                        @endphp
+                        <label class="border rounded-3 p-3 d-flex align-items-center justify-content-between gap-3 mb-0"
+                            style="cursor: pointer;">
+                            <div class="d-flex align-items-center gap-3 overflow-hidden">
+                                <input class="form-check-input mt-0 flex-shrink-0" type="radio" name="cv_id"
+                                    value="{{ $cvItem->id }}" @checked($isChecked) required>
+                                <div class="overflow-hidden">
+                                    <div class="fw-semibold text-dark text-truncate">
+                                        {{ $cvItem->ten_cv }}
+                                        @if ($cvItem->is_default)
+                                        <span class="badge bg-brand-soft text-brand rounded-pill ms-1 fw-normal">Mặc
+                                            định</span>
+                                        @endif
+                                    </div>
+                                    <div class="small text-muted">
+                                        {{ $cvItem->loai === 'tai_len' ? 'CV tải lên từ máy tính' : 'CV tạo online theo mẫu' }}
+                                        · Cập nhật {{ $cvItem->updated_at?->format('d/m/Y') }}
+                                    </div>
+                                </div>
+                            </div>
+                            <a href="{{ route('candidate.cvs.preview', $cvItem->id) }}" target="_blank"
+                                class="btn btn-sm btn-light rounded-3 flex-shrink-0" onclick="event.stopPropagation();">
+                                <i class="bx bx-show me-1"></i>Xem
+                            </a>
+                        </label>
+                        @endforeach
+                    </div>
+
+                    @error('cv_id')
+                    <div class="text-danger small mb-3">{{ $message }}</div>
+                    @enderror
+
+                    <div class="mb-0">
+                        <label for="thu_gioi_thieu" class="form-label small fw-bold">
+                            2. Thư giới thiệu <span class="text-muted fw-normal">(không bắt buộc)</span>
+                        </label>
+                        <textarea id="thu_gioi_thieu" name="thu_gioi_thieu" rows="4" maxlength="3000"
+                            class="form-control rounded-3 @error('thu_gioi_thieu') is-invalid @enderror"
+                            placeholder="Viết ngắn gọn lý do bạn phù hợp với vị trí này và những điểm mạnh nổi bật...">{{ old('thu_gioi_thieu') }}</textarea>
+                        @error('thu_gioi_thieu')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
+                </div>
+
+                <div class="modal-footer border-top">
+                    <button type="button" class="btn btn-light rounded-3" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-brand rounded-3 px-4 fw-semibold">
+                        <i class="bx bx-send me-1"></i>Gửi hồ sơ ứng tuyển
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+@endif
 @endsection
