@@ -16,6 +16,7 @@ use App\Http\Controllers\Candidate\AuthController as CandidateAuthController;
 use App\Http\Controllers\Candidate\JobController as CandidateJobController;
 use App\Http\Controllers\Candidate\ProfileController as CandidateProfileController;
 use App\Http\Controllers\Candidate\CvController as CandidateCvController;
+use App\Http\Controllers\Candidate\CvBuilderController as CandidateCvBuilderController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\HomeController;
 
@@ -77,6 +78,17 @@ Route::prefix('candidate')->name('candidate.')->middleware('candidate.verified')
                 Route::get('/{cv}/preview', [CandidateCvController::class, 'preview'])->whereNumber('cv')->name('preview');
                 Route::get('/{cv}/download', [CandidateCvController::class, 'download'])->whereNumber('cv')->name('download');
                 Route::delete('/{cv}', [CandidateCvController::class, 'destroy'])->whereNumber('cv')->name('destroy');
+            });
+
+            // Trình tạo CV Online theo mẫu
+            Route::prefix('cv-builder')->name('cv-builder.')->group(function () {
+                Route::get('/templates', [CandidateCvBuilderController::class, 'templates'])->name('templates');
+                Route::get('/create', [CandidateCvBuilderController::class, 'create'])->name('create');
+                Route::post('/', [CandidateCvBuilderController::class, 'store'])->name('store');
+                Route::get('/{cv}/edit', [CandidateCvBuilderController::class, 'edit'])->whereNumber('cv')->name('edit');
+                Route::put('/{cv}', [CandidateCvBuilderController::class, 'update'])->whereNumber('cv')->name('update');
+                Route::get('/{cv}/preview', [CandidateCvBuilderController::class, 'preview'])->whereNumber('cv')->name('preview');
+                Route::get('/{cv}/pdf', [CandidateCvBuilderController::class, 'pdf'])->whereNumber('cv')->name('pdf');
             });
         });
 

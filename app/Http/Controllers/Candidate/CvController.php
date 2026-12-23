@@ -242,25 +242,22 @@ class CvController extends Controller
         $candidate = $this->resolveCandidate($request);
         $this->authorizeOwner($candidate, $cv);
 
-        if ($cv->loai === 'tao_tren_he_thong') {
-            if (Route::has('candidate.cv-builder.pdf')) {
-                return redirect()->route('candidate.cv-builder.pdf', $cv->id);
-            }
+        // Nếu đã có file lưu trên đĩa (cả CV tải lên lẫn CV online đã bấm Hoàn thành) -> tải trực tiếp
+        if ($cv->file_url && Storage::disk('public')->exists($cv->file_url)) {
+            $absolutePath = Storage::disk('public')->path($cv->file_url);
+            $extension = strtolower(pathinfo($absolutePath, PATHINFO_EXTENSION)) ?: 'pdf';
+            $safeName = Str::slug($cv->ten_cv) . '.' . $extension;
 
-            return back()->with('warning', 'Tính năng xuất PDF cho CV Online sẽ kích hoạt ở Giai đoạn 4.');
+            return response()->download($absolutePath, $safeName);
         }
 
-        if (! $cv->file_url || ! Storage::disk('public')->exists($cv->file_url)) {
-            return back()->with('error', 'Không tìm thấy tệp CV trên máy chủ.');
+        // Trường hợp CV online cũ chưa từng bấm Hoàn thành
+        if ($cv->loai === 'tao_tren_he_thong' && Route::has('candidate.cv-builder.preview')) {
+            return redirect()->route('candidate.cv-builder.preview', $cv->id);
         }
 
-        $absolutePath = Storage::disk('public')->path($cv->file_url);
-        $extension = strtolower(pathinfo($absolutePath, PATHINFO_EXTENSION));
-        $safeName = Str::slug($cv->ten_cv) . '.' . ($extension ?: 'pdf');
-
-        return response()->download($absolutePath, $safeName);
+        return back()->with('error', 'Không tìm thấy tệp CV trên máy chủ.');
     }
-
     /**
      * Xóa CV (chặn xóa cứng nếu đã gắn với applications hoặc cv_views)
      */
@@ -280,7 +277,7 @@ class CvController extends Controller
         }
 
         $wasDefault = (bool) $cv->is_default;
-        $filePath = $cv->loai === 'tai_len' ? $cv->file_url : null;
+        $filePath = $cv->file_url;
 
         DB::transaction(function () use ($candidate, $cv, $wasDefault) {
             $cv->delete();
