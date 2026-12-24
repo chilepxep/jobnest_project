@@ -108,6 +108,13 @@ public const SKILL_LEVELS = [
     return $this->belongsToMany(Industry::class, 'candidate_industries', 'candidate_id', 'industry_id');
     }
 
+    public function savedJobs(): BelongsToMany
+        {
+            return $this->belongsToMany(Job::class, 'saved_jobs', 'candidate_id', 'job_id')
+                ->withPivot('created_at')
+                ->orderByPivot('created_at', 'desc');
+        }
+
     /**
  * Đánh giá mức độ hoàn thiện hồ sơ và điều kiện được phép ứng tuyển.
  */

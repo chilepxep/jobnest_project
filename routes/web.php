@@ -34,6 +34,8 @@ Route::prefix('candidate')->name('candidate.')->middleware('candidate.verified')
         //yêu cầu đăng nhập tài khoản Ứng viên
         Route::middleware('auth')->group(function () {
             //Lưu công việc
+            Route::get('/saved-jobs', [CandidateJobController::class, 'savedJobs'])
+                ->name('saved-jobs.index');
             Route::post('/jobs/{job}/save', [CandidateJobController::class, 'toggleSave'])
                 ->whereNumber('job')
                 ->name('jobs.save');

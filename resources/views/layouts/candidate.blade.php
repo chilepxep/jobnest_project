@@ -556,6 +556,154 @@
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+    (function() {
+        const SAVE_JOB_URL_REGEX = /\/jobs\/(\d+)\/save\/?$/;
+
+        // Toast thông báo nổi nhẹ ở góc dưới phải
+        function showSaveToast(message, isError = false) {
+            let container = document.getElementById('jobnest-toast-container');
+            if (!container) {
+                container = document.createElement('div');
+                container.id = 'jobnest-toast-container';
+                container.style.cssText =
+                    'position:fixed; right:20px; bottom:20px; z-index:1090; display:flex; flex-direction:column; gap:8px;';
+                document.body.appendChild(container);
+            }
+
+            const toast = document.createElement('div');
+            toast.className = 'shadow rounded-3 px-3 py-2 small fw-medium d-flex align-items-center gap-2';
+            toast.style.cssText = isError ?
+                'background:#dc3545; color:#fff; min-width:240px; transition:opacity .25s ease;' :
+                'background:#1e293b; color:#fff; min-width:240px; transition:opacity .25s ease;';
+            toast.innerHTML =
+                `<i class="bx ${isError ? 'bx-error-circle' : 'bx-check-circle'} fs-5"></i><span>${message}</span>`;
+
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 260);
+            }, 2500);
+        }
+
+        // Cập nhật giao diện của tất cả nút lưu tương ứng với jobId trên trang hiện tại
+        function syncSaveButtons(jobId, isSaved) {
+            // Tìm tất cả form POST lưu của jobId này (kể cả form ẩn #save-job-{id})
+            document.querySelectorAll('form[method="POST"], form[method="post"]').forEach(form => {
+                const action = form.getAttribute('action') || '';
+                const match = action.match(SAVE_JOB_URL_REGEX);
+                if (!match || Number(match[1]) !== Number(jobId)) return;
+
+                const buttons = new Set(form.querySelectorAll('button[type="submit"]'));
+                if (form.id) {
+                    document.querySelectorAll(`button[form="${form.id}"]`).forEach(b => buttons.add(b));
+                }
+
+                buttons.forEach(btn => {
+                    // Kiểu 1: Nút tròn trái tim (.btn-save-circle)
+                    if (btn.classList.contains('btn-save-circle')) {
+                        btn.classList.toggle('is-saved', isSaved);
+                        btn.setAttribute('title', isSaved ? 'Bỏ lưu' : 'Lưu việc làm');
+                        const icon = btn.querySelector('i');
+                        if (icon) {
+                            icon.classList.toggle('bxs-heart', isSaved);
+                            icon.classList.toggle('bx-heart', !isSaved);
+                        }
+                        return;
+                    }
+
+                    // Kiểu 2: Nút bookmark ở trang chi tiết tin
+                    const bookmarkIcon = btn.querySelector('.bx-bookmark, .bxs-bookmark');
+                    if (bookmarkIcon) {
+                        btn.classList.toggle('btn-brand', isSaved);
+                        btn.classList.toggle('btn-outline-primary', !isSaved);
+                        btn.innerHTML =
+                            `<i class="bx ${isSaved ? 'bxs-bookmark' : 'bx-bookmark'} me-1"></i>${isSaved ? 'Đã lưu tin' : 'Lưu tin'}`;
+                    }
+                });
+            });
+        }
+
+        document.addEventListener('submit', async function(e) {
+            const form = e.target;
+            if (!(form instanceof HTMLFormElement)) return;
+
+            const action = form.getAttribute('action') || '';
+            const match = action.match(SAVE_JOB_URL_REGEX);
+            if (!match) return;
+
+            e.preventDefault();
+
+            const jobId = match[1];
+            const submitter = e.submitter || form.querySelector('button[type="submit"]');
+            if (submitter) submitter.disabled = true;
+
+            try {
+                const formData = new FormData(form);
+                const res = await fetch(form.action, {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRF-TOKEN': formData.get('_token') || document.querySelector(
+                            'meta[name="csrf-token"]')?.content || ''
+                    },
+                    body: formData
+                });
+
+                if (res.status === 401) {
+                    window.location.href = '/candidate/login';
+                    return;
+                }
+
+                const data = await res.json();
+                if (!res.ok) {
+                    showSaveToast(data.message || 'Không thể thực hiện thao tác.', true);
+                    return;
+                }
+
+                // 1. Cập nhật lại toàn bộ nút Lưu / Tim trên trang
+                syncSaveButtons(jobId, Boolean(data.saved));
+
+                // 2. Cập nhật số lượng trên badge (nếu đang ở trang Việc làm đã lưu hoặc có badge trên navbar)
+                const totalBadge = document.getElementById('savedJobsTotalBadge');
+                if (totalBadge && typeof data.total_saved === 'number') {
+                    totalBadge.textContent = data.total_saved;
+                }
+
+                // 3. Nếu đang bấm "Bỏ lưu" trên trang Việc làm đã lưu -> xóa mượt thẻ khỏi DOM
+                if (form.dataset.removeCard === 'true' && !data.saved) {
+                    const card = form.closest('[data-saved-job-card]');
+                    if (card) {
+                        card.classList.add('is-removing');
+                        setTimeout(() => {
+                            card.remove();
+                            const list = document.getElementById('savedJobsList');
+                            if (list && !list.querySelector('[data-saved-job-card]')) {
+                                list.innerHTML = `
+                                <div class="bg-white border rounded-4 p-5 text-center">
+                                    <i class="bx bx-heart fs-1 text-brand d-block mb-2"></i>
+                                    <h6 class="fw-bold mb-1">Chưa có việc làm đã lưu</h6>
+                                    <p class="small text-muted mb-3">Bấm vào biểu tượng trái tim hoặc nút Lưu tin để lưu lại những vị trí bạn quan tâm.</p>
+                                    <a href="{{ route('candidate.jobs.index') }}" class="btn btn-brand btn-sm rounded-pill px-4">
+                                        Tìm việc làm ngay
+                                    </a>
+                                </div>`;
+                            }
+                        }, 240);
+                    }
+                }
+
+                showSaveToast(data.message || (data.saved ? 'Đã lưu việc làm.' :
+                'Đã bỏ lưu việc làm.'));
+            } catch (err) {
+                showSaveToast('Có lỗi kết nối, vui lòng thử lại.', true);
+            } finally {
+                if (submitter) submitter.disabled = false;
+            }
+        });
+    })();
+    </script>
     @stack('scripts')
 </body>
 

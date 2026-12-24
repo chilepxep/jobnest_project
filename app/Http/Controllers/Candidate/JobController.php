@@ -302,14 +302,21 @@ class JobController extends Controller
         ]);
     }
 
+
     /**
-     * Lưu / Bỏ lưu việc làm (toggle trong bảng saved_jobs)
+     * Lưu / Bỏ lưu việc làm (hỗ trợ cả AJAX JSON lẫn form submit thường)
      */
     public function toggleSave(Request $request, Job $job)
     {
         $user = $request->user();
 
         if (! $user || $user->role !== 'candidate' || ! $user->candidate) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message' => 'Chỉ tài khoản Người tìm việc mới có thể lưu việc làm.',
+                ], 403);
+            }
+
             return back()->with('warning', 'Chỉ tài khoản Người tìm việc mới có thể lưu việc làm.');
         }
 
@@ -326,15 +333,95 @@ class JobController extends Controller
                 ->where('job_id', $job->id)
                 ->delete();
 
-            return back()->with('success', 'Đã bỏ lưu việc làm.');
+            $saved   = false;
+            $message = 'Đã bỏ lưu việc làm.';
+        } else {
+            DB::table('saved_jobs')->insert([
+                'candidate_id' => $candidateId,
+                'job_id'       => $job->id,
+                'created_at'   => now(),
+            ]);
+
+            $saved   = true;
+            $message = 'Đã lưu việc làm vào danh sách của bạn.';
         }
 
-        DB::table('saved_jobs')->insert([
-            'candidate_id' => $candidateId,
-            'job_id'       => $job->id,
-            'created_at'   => now(),
-        ]);
+        if ($request->expectsJson()) {
+            $totalSaved = DB::table('saved_jobs')
+                ->where('candidate_id', $candidateId)
+                ->count();
 
-        return back()->with('success', 'Đã lưu việc làm vào danh sách của bạn.');
+            return response()->json([
+                'saved'       => $saved,
+                'job_id'      => $job->id,
+                'message'     => $message,
+                'total_saved' => $totalSaved,
+            ]);
+        }
+
+        return back()->with('success', $message);
+    }
+
+    /**
+     * Trang danh sách việc làm đã lưu của ứng viên
+     */
+    public function savedJobs(Request $request)
+    {
+        $user = $request->user();
+
+        if (! $user || $user->role !== 'candidate') {
+            abort(403, 'Chỉ tài khoản Người tìm việc mới có quyền truy cập.');
+        }
+
+        $candidate = Candidate::firstOrCreate(
+            ['user_id' => $user->id],
+            [
+                'ho_ten'              => explode('@', $user->email)[0],
+                'trang_thai_tim_viec' => 'dang_tim_viec',
+            ]
+        );
+
+        $filter = (string) $request->query('filter', 'all'); // all | active | expired
+        $sort   = (string) $request->query('sort', 'newest'); // newest | deadline
+
+        $query = $candidate->savedJobs()
+            ->with(['company', 'locations.province']);
+
+        if ($filter === 'active') {
+            $query->where('trang_thai', 'dang_tuyen')
+                ->where(function ($q) {
+                    $q->whereNull('han_nop_ho_so')
+                        ->orWhereDate('han_nop_ho_so', '>=', today());
+                });
+        } elseif ($filter === 'expired') {
+            $query->where(function ($q) {
+                $q->where('trang_thai', '!=', 'dang_tuyen')
+                    ->orWhereDate('han_nop_ho_so', '<', today());
+            });
+        }
+
+        if ($sort === 'deadline') {
+            $query->reorder()
+                ->orderByRaw('CASE WHEN han_nop_ho_so IS NULL THEN 1 ELSE 0 END')
+                ->orderBy('han_nop_ho_so', 'asc');
+        }
+
+        $savedJobs = $query->paginate(10)->withQueryString();
+
+        // Đánh dấu những tin ứng viên đã nộp đơn để hiển thị badge
+        $appliedJobIds = Application::where('candidate_id', $candidate->id)
+            ->whereIn('job_id', $savedJobs->pluck('id'))
+            ->pluck('job_id')
+            ->all();
+
+        $totalSaved = $candidate->savedJobs()->count();
+
+        return view('candidate.saved-jobs.index', compact(
+            'savedJobs',
+            'appliedJobIds',
+            'totalSaved',
+            'filter',
+            'sort'
+        ));
     }
 }
