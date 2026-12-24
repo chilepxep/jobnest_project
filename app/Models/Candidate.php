@@ -108,6 +108,18 @@ public const SKILL_LEVELS = [
     return $this->belongsToMany(Industry::class, 'candidate_industries', 'candidate_id', 'industry_id');
     }
 
+    public function followedCompanies(): BelongsToMany
+    {
+        return $this->belongsToMany(Company::class, 'followed_companies', 'candidate_id', 'company_id')
+            ->withPivot('created_at')
+            ->orderByPivot('created_at', 'desc');
+    }
+
+    public function companyReviews(): HasMany
+    {
+        return $this->hasMany(CompanyReview::class);
+    }
+
     public function savedJobs(): BelongsToMany
         {
             return $this->belongsToMany(Job::class, 'saved_jobs', 'candidate_id', 'job_id')

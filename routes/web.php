@@ -18,6 +18,7 @@ use App\Http\Controllers\Candidate\ProfileController as CandidateProfileControll
 use App\Http\Controllers\Candidate\CvController as CandidateCvController;
 use App\Http\Controllers\Candidate\CvBuilderController as CandidateCvBuilderController;
 use App\Http\Controllers\Candidate\ApplicationController as CandidateApplicationController;
+use App\Http\Controllers\Candidate\CompanyController as CandidateCompanyController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\HomeController;
 
@@ -30,6 +31,11 @@ Route::prefix('candidate')->name('candidate.')->middleware('candidate.verified')
     // Tìm kiếm & Chi tiết việc làm (Công khai)
         Route::get('/jobs', [CandidateJobController::class, 'index'])->name('jobs.index');
         Route::get('/jobs/{slug}', [CandidateJobController::class, 'show'])->name('jobs.show');
+        // Công khai (khách & ứng viên đều xem được)
+        Route::get('/companies', [CandidateCompanyController::class, 'index'])
+            ->name('companies.index');
+        Route::get('/companies/{slug}', [CandidateCompanyController::class, 'show'])
+            ->name('companies.show');
 
         //yêu cầu đăng nhập tài khoản Ứng viên
         Route::middleware('auth')->group(function () {
@@ -101,6 +107,22 @@ Route::prefix('candidate')->name('candidate.')->middleware('candidate.verified')
 
             Route::get('/applications', [CandidateApplicationController::class, 'index'])
                 ->name('applications.index');
+
+                //đánh giá và theo dõi công ty
+            Route::post('/companies/{company}/follow', [CandidateCompanyController::class, 'toggleFollow'])
+                ->whereNumber('company')
+                ->name('companies.follow');
+
+            Route::post('/companies/{company}/reviews', [CandidateCompanyController::class, 'storeReview'])
+                ->whereNumber('company')
+                ->name('companies.reviews.store');
+
+            Route::get('/followed-companies', [CandidateCompanyController::class, 'followedCompanies'])
+                ->name('followed-companies.index');
+
+            Route::delete('/companies/{company}/reviews/{review}', [CandidateCompanyController::class, 'destroyReview'])
+                ->whereNumber(['company', 'review'])
+                ->name('companies.reviews.destroy');
         });
 
     // Đăng ký ứng viên

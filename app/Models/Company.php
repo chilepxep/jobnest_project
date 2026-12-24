@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Traits\HasManagedFiles;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
@@ -91,4 +92,21 @@ class Company extends Model
     {
         return $this->belongsTo(District::class);
     }
+
+    public function reviews(): HasMany
+{
+    return $this->hasMany(CompanyReview::class);
+}
+
+public function approvedReviews(): HasMany
+{
+    return $this->hasMany(CompanyReview::class)->where('trang_thai', 'da_duyet');
+}
+
+public function followers(): BelongsToMany
+{
+    return $this->belongsToMany(Candidate::class, 'followed_companies', 'company_id', 'candidate_id')
+        ->withPivot('created_at');
+}
+
 }

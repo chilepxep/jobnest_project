@@ -695,9 +695,151 @@
                 }
 
                 showSaveToast(data.message || (data.saved ? 'Đã lưu việc làm.' :
-                'Đã bỏ lưu việc làm.'));
+                    'Đã bỏ lưu việc làm.'));
             } catch (err) {
                 showSaveToast('Có lỗi kết nối, vui lòng thử lại.', true);
+            } finally {
+                if (submitter) submitter.disabled = false;
+            }
+        });
+    })();
+    </script>
+    <script>
+    (function() {
+        const FOLLOW_COMPANY_REGEX = /\/companies\/(\d+)\/follow\/?$/;
+
+        function showFollowToast(message, isError = false) {
+            let container = document.getElementById('jobnest-toast-container');
+            if (!container) {
+                container = document.createElement('div');
+                container.id = 'jobnest-toast-container';
+                container.style.cssText =
+                    'position:fixed; right:20px; bottom:20px; z-index:1090; display:flex; flex-direction:column; gap:8px;';
+                document.body.appendChild(container);
+            }
+            const toast = document.createElement('div');
+            toast.className = 'shadow rounded-3 px-3 py-2 small fw-medium d-flex align-items-center gap-2';
+            toast.style.cssText = isError ?
+                'background:#dc3545; color:#fff; min-width:240px; transition:opacity .25s ease;' :
+                'background:#1e293b; color:#fff; min-width:240px; transition:opacity .25s ease;';
+            toast.innerHTML =
+                `<i class="bx ${isError ? 'bx-error-circle' : 'bx-check-circle'} fs-5"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 260);
+            }, 2500);
+        }
+
+        document.addEventListener('submit', async function(e) {
+            const form = e.target;
+            if (!(form instanceof HTMLFormElement)) return;
+
+            const action = form.getAttribute('action') || '';
+            const match = action.match(FOLLOW_COMPANY_REGEX);
+            if (!match) return;
+
+            e.preventDefault();
+
+            const companyId = match[1];
+            const submitter = e.submitter || form.querySelector('button[type="submit"]');
+            if (submitter) submitter.disabled = true;
+
+            try {
+                const formData = new FormData(form);
+                const res = await fetch(form.action, {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRF-TOKEN': formData.get('_token') || document.querySelector(
+                            'meta[name="csrf-token"]')?.content || ''
+                    },
+                    body: formData
+                });
+
+                if (res.status === 401) {
+                    window.location.href = '/candidate/login';
+                    return;
+                }
+
+                const data = await res.json();
+                if (!res.ok) {
+                    showFollowToast(data.message || 'Không thể thực hiện thao tác.', true);
+                    return;
+                }
+
+                const isFollowing = Boolean(data.following);
+
+                // 1. Đồng bộ toàn bộ nút theo dõi của công ty này trên trang
+                document.querySelectorAll('form[method="POST"], form[method="post"]').forEach(f => {
+                    const m = (f.getAttribute('action') || '').match(FOLLOW_COMPANY_REGEX);
+                    if (!m || Number(m[1]) !== Number(companyId)) return;
+
+                    const btn = f.querySelector('.btn-follow-company');
+                    if (!btn) return;
+
+                    btn.classList.toggle('btn-brand', isFollowing);
+                    btn.classList.toggle('is-following', isFollowing);
+                    btn.classList.toggle('btn-outline-primary', !isFollowing);
+
+                    const icon = btn.querySelector('i');
+                    if (icon) {
+                        icon.classList.toggle('bx-check', isFollowing);
+                        icon.classList.toggle('bx-plus', !isFollowing);
+                    }
+
+                    const textEl = btn.querySelector('.follow-text');
+                    if (textEl) {
+                        const isDetailBtn = textEl.textContent.includes('công ty');
+                        textEl.textContent = isFollowing ? 'Đang theo dõi' : (isDetailBtn ?
+                            'Theo dõi công ty' : 'Theo dõi');
+                    }
+                });
+
+                // 2. Cập nhật số người theo dõi công ty ngay lập tức
+                if (typeof data.followers_count === 'number') {
+                    document.querySelectorAll(`[data-company-followers="${companyId}"]`).forEach(el => {
+                        el.textContent = data.followers_count.toLocaleString('vi-VN');
+                    });
+                }
+
+                // 3. Cập nhật badge tổng số công ty đang theo dõi
+                const totalBadge = document.getElementById('followedCompaniesTotalBadge');
+                if (totalBadge && typeof data.total_followed === 'number') {
+                    totalBadge.textContent = data.total_followed;
+                }
+
+                // 4. Xóa mượt thẻ trên trang Công ty đang theo dõi khi bấm Bỏ theo dõi
+                if (form.dataset.removeCompanyCard === 'true' && !isFollowing) {
+                    const card = form.closest('[data-followed-company-card]');
+                    if (card) {
+                        card.style.transition = 'opacity .25s ease, transform .25s ease';
+                        card.style.opacity = '0';
+                        card.style.transform = 'scale(0.96)';
+                        setTimeout(() => {
+                            card.remove();
+                            const list = document.getElementById('followedCompaniesList');
+                            if (list && !list.querySelector('[data-followed-company-card]')) {
+                                list.innerHTML = `
+                                <div class="col-12">
+                                    <div class="bg-white border rounded-4 p-5 text-center">
+                                        <i class="bx bx-buildings fs-1 text-brand d-block mb-2"></i>
+                                        <h6 class="fw-bold mb-1">Bạn chưa theo dõi công ty nào</h6>
+                                        <p class="small text-muted mb-3">Theo dõi các doanh nghiệp bạn quan tâm để không bỏ lỡ vị trí tuyển dụng mới.</p>
+                                        <a href="{{ route('candidate.companies.index') }}" class="btn btn-brand btn-sm rounded-pill px-4">
+                                            Khám phá công ty
+                                        </a>
+                                    </div>
+                                </div>`;
+                            }
+                        }, 240);
+                    }
+                }
+
+                showFollowToast(data.message);
+            } catch (err) {
+                showFollowToast('Có lỗi kết nối, vui lòng thử lại.', true);
             } finally {
                 if (submitter) submitter.disabled = false;
             }
