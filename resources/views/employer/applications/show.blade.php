@@ -582,13 +582,22 @@ $isRejected = $application->trang_thai === 'tu_choi';
 
                     {{-- Khu vực tệp CV --}}
                     @if ($canViewFull)
-                    @if ($application->cv && $application->cv->loai === 'tai_len')
+                    @if ($application->cv && $canPreviewCv)
+                    @php
+                    $cv = $application->cv;
+                    $isWord = in_array($cvExt, ['doc', 'docx'], true);
+                    $iconClass = $isWord ? 'bxs-file-doc text-primary' : 'bxs-file-pdf text-danger';
+                    $cvTypeLabel = $cv->loai === 'tao_tren_he_thong' ? 'CV tạo trên hệ thống' : 'CV tải lên';
+                    @endphp
+
                     <div class="p-3 rounded bg-lighter border mb-2">
                         <div class="d-flex align-items-center gap-2 mb-3">
-                            <i class="bx bxs-file-pdf fs-2 text-danger"></i>
+                            <i class="bx {{ $iconClass }} fs-2 flex-shrink-0"></i>
                             <div class="overflow-hidden">
-                                <div class="small fw-semibold text-truncate">{{ $application->cv->ten_cv }}</div>
-                                <small class="text-muted">Tệp CV đính kèm</small>
+                                <div class="small fw-semibold text-truncate" title="{{ $cv->ten_cv }}">
+                                    {{ $cv->ten_cv }}
+                                </div>
+                                <small class="text-muted">{{ $cvTypeLabel }}</small>
                             </div>
                         </div>
                         <div class="d-flex gap-2">
@@ -596,15 +605,18 @@ $isRejected = $application->trang_thai === 'tu_choi';
                                 class="btn btn-primary btn-sm flex-grow-1">
                                 <i class="bx bx-show me-1"></i> Xem CV
                             </a>
+                            @if ($hasPhysicalCv)
                             <a href="{{ route('employer.applications.cv', ['application' => $application, 'download' => 1]) }}"
-                                class="btn btn-outline-primary btn-sm">
+                                class="btn btn-outline-primary btn-sm" title="Tải CV về máy">
                                 <i class="bx bx-download"></i>
                             </a>
+                            @endif
                         </div>
                     </div>
                     @else
-                    <div class="p-3 rounded bg-light small text-muted">
-                        CV tạo trên hệ thống: <strong>{{ $application->cv?->ten_cv ?? '—' }}</strong>
+                    <div class="p-3 rounded bg-lighter border text-center text-muted small mb-2">
+                        <i class="bx bx-file-blank fs-4 d-block mb-1"></i>
+                        Không tìm thấy tệp CV đính kèm của ứng viên.
                     </div>
                     @endif
                     @else

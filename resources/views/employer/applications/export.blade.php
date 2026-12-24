@@ -142,6 +142,113 @@ $fullCvCount = $companyJobs->where('quyen_xem_cv_day_du', true)->count();
     cursor: not-allowed;
     filter: grayscale(25%);
 }
+
+/* Thẻ từng ứng viên ở cột phải */
+.app-row-card {
+    position: relative;
+    border: 1px solid #e7e7e8;
+    border-left-width: 4px;
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+    transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.app-row-card:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 14px rgba(67, 89, 113, 0.08);
+}
+
+/* Trạng thái ĐÃ MỞ KHÓA (Tin Full hoặc đã mua mở khóa lẻ) */
+.app-row-card.is-unlocked {
+    background: #ffffff;
+    border-left-color: #71dd37;
+}
+
+.app-row-card.is-unlocked:hover {
+    border-color: #c7f0b2;
+    border-left-color: #56c21f;
+}
+
+/* Trạng thái BỊ KHÓA */
+.app-row-card.is-locked {
+    background: repeating-linear-gradient(-45deg,
+            #fafbfc,
+            #fafbfc 10px,
+            #f4f5f7 10px,
+            #f4f5f7 20px);
+    border-style: dashed;
+    border-left-style: solid;
+    border-left-color: #ffab00;
+}
+
+.app-row-card.is-locked .app-avatar-img {
+    filter: grayscale(40%);
+    opacity: 0.85;
+}
+
+.export-app-row {
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+/* Thanh màu bên mép trái từng dòng */
+.export-app-row.is-unlocked td:first-child {
+    box-shadow: inset 4px 0 0 #71dd37;
+}
+
+.export-app-row.is-locked {
+    background-color: #fafbfc;
+}
+
+.export-app-row.is-locked td:first-child {
+    box-shadow: inset 4px 0 0 #ffab00;
+}
+
+.export-app-row.is-locked .app-avatar-img {
+    filter: grayscale(45%);
+    opacity: 0.82;
+}
+
+/* Huy hiệu khóa nhỏ gắn ở góc dưới phải Avatar */
+.app-avatar-wrap {
+    position: relative;
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+}
+
+.app-avatar-img {
+    width: 42px;
+    height: 42px;
+    object-fit: cover;
+    border-radius: 50%;
+    border: 2px solid #ffffff;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+.app-lock-dot {
+    position: absolute;
+    right: -2px;
+    bottom: -2px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    color: #ffffff;
+    border: 2px solid #ffffff;
+}
+
+.app-lock-dot.unlocked {
+    background: #71dd37;
+}
+
+.app-lock-dot.locked {
+    background: #ffab00;
+}
 </style>
 
 <div class="container-xxl flex-grow-1 container-p-y">
@@ -443,7 +550,20 @@ document.addEventListener('DOMContentLoaded', () => {
         bar.classList.toggle('d-none', ids.length === 0);
         bar.classList.toggle('d-flex', ids.length > 0);
         document.getElementById('selectedAppsCounter').textContent = `${ids.length} ứng viên`;
+        const checkedApps = Array.from(document.querySelectorAll('.app-select-cb:checked'));
+        const hasLockedApp = checkedApps.some(cb => cb.dataset.unlocked === '0');
+        const btnZip = document.getElementById('btnExportAppsCv');
+
+        if (btnZip) {
+            btnZip.classList.toggle('btn-primary', !hasLockedApp);
+            btnZip.classList.toggle('btn-warning', hasLockedApp);
+            btnZip.title = hasLockedApp ?
+                'Có hồ sơ chưa mở khóa trong danh sách chọn — bỏ chọn hoặc dùng nút "Chọn đã mở khóa"' :
+                'Tải file ZIP CV các ứng viên đã chọn';
+        }
     }
+
+
 
     document.getElementById('checkAllJobs')?.addEventListener('change', (e) => {
         document.querySelectorAll('.job-select-cb').forEach(cb => cb.checked = e.target.checked);
@@ -504,10 +624,10 @@ document.addEventListener('DOMContentLoaded', () => {
     async function loadApplicationsForJob(jobEl) {
         const pane = document.getElementById('applicationsPane');
         pane.innerHTML = `
-            <div class="export-empty-state">
-                <div class="spinner-border text-primary mb-3" role="status"></div>
-                <div class="small text-muted">Đang tải danh sách ứng viên...</div>
-            </div>`;
+        <div class="export-empty-state">
+            <div class="spinner-border text-primary mb-3" role="status"></div>
+            <div class="small text-muted">Đang tải danh sách ứng viên...</div>
+        </div>`;
 
         const params = new URLSearchParams();
         getSelectedStatuses().forEach(st => params.append('statuses[]', st));
@@ -521,72 +641,132 @@ document.addEventListener('DOMContentLoaded', () => {
             });
             const data = await res.json();
 
-            document.getElementById('activeJobTitle').textContent = data.job.tieu_de;
-            document.getElementById('activeJobSub').innerHTML = data.job.can_view_full ?
-                '<span class="text-success fw-medium"><i class="bx bx-check-shield me-1"></i>Hỗ trợ xem Full CV &amp; tải ZIP CV</span>' :
-                '<span class="text-warning fw-medium"><i class="bx bx-lock-alt me-1"></i>Đã khóa liên hệ — Excel ẩn bằng dấu *, chặn tải ZIP CV</span>';
+            const apps = data.applications || [];
+            const unlockedCount = apps.filter(a => a.can_view_full).length;
+            const lockedCount = apps.length - unlockedCount;
 
-            if (!data.applications.length) {
+            document.getElementById('activeJobTitle').textContent = data.job.tieu_de;
+
+            // Hiển thị rõ trạng thái mở khóa của tin + số hồ sơ mở khóa lẻ + nút chọn nhanh
+            if (data.job.can_view_full) {
+                document.getElementById('activeJobSub').innerHTML =
+                    `<span class="text-success fw-medium"><i class="bx bx-check-shield me-1"></i>Hỗ trợ xem Full CV & tải ZIP CV (${apps.length} hồ sơ)</span>`;
+            } else if (unlockedCount > 0) {
+                document.getElementById('activeJobSub').innerHTML = `
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <span class="badge bg-label-success">
+                        <i class="bx bx-lock-open-alt me-1"></i>${unlockedCount} đã mở khóa lẻ
+                    </span>
+                    ${lockedCount > 0 ? `<span class="badge bg-label-warning"><i class="bx bx-lock-alt me-1"></i>${lockedCount} đang khóa</span>` : ''}
+                    <button type="button" id="btnSelectUnlockedOnly" class="btn btn-xs btn-outline-success py-0 px-2">
+                        <i class="bx bx-check-double me-1"></i>Chọn đã mở khóa
+                    </button>
+                </div>`;
+            } else {
+                document.getElementById('activeJobSub').innerHTML =
+                    '<span class="text-warning fw-medium"><i class="bx bx-lock-alt me-1"></i>Đã khóa liên hệ — Excel ẩn bằng dấu *, chặn tải ZIP CV</span>';
+            }
+
+            if (!apps.length) {
                 pane.innerHTML = `
-                    <div class="export-empty-state">
-                        <div class="export-empty-icon"><i class="bx bx-user-x"></i></div>
-                        <div class="fw-semibold text-heading mb-1">Không có ứng viên phù hợp</div>
-                        <div class="small text-muted">Thử bỏ bớt điều kiện lọc trạng thái hoặc chọn tin khác.</div>
-                    </div>`;
+                <div class="export-empty-state">
+                    <div class="export-empty-icon"><i class="bx bx-user-x"></i></div>
+                    <div class="fw-semibold text-heading mb-1">Không có ứng viên phù hợp</div>
+                    <div class="small text-muted">Thử bỏ bớt điều kiện lọc trạng thái hoặc chọn tin khác.</div>
+                </div>`;
                 syncAppSelectionUI();
                 return;
             }
 
-            const rowsHtml = data.applications.map(app => {
+            const rowsHtml = apps.map(app => {
+                const isUnlocked = Boolean(app.can_view_full);
+                const rowClass = isUnlocked ? 'is-unlocked' : 'is-locked';
                 const badgeClass = app.trang_thai_meta?.badge || 'bg-label-secondary';
                 const badgeLabel = app.trang_thai_meta?.label || app.trang_thai;
+
+                // Badge nhỏ ngay cạnh tên ứng viên
+                let accessBadge = '';
+                if (!isUnlocked) {
+                    accessBadge =
+                        `<span class="badge bg-label-warning ms-1" style="font-size: 10px;"><i class="bx bx-lock-alt me-1"></i>Đang khóa</span>`;
+                } else if (!data.job.can_view_full) {
+                    accessBadge =
+                        `<span class="badge bg-label-success ms-1" style="font-size: 10px;"><i class="bx bx-lock-open-alt me-1"></i>Đã mở lẻ</span>`;
+                } else {
+                    accessBadge =
+                        `<span class="badge bg-label-success ms-1" style="font-size: 10px;"><i class="bx bx-lock-open-alt me-1"></i>Đã mở</span>`;
+                }
+
                 return `
-                    <tr class="export-app-row" data-popup-url="${escapeHtml(app.popup_url)}">
-                        <td style="width: 40px;" class="ps-3" onclick="event.stopPropagation()">
-                            <input type="checkbox" class="form-check-input app-select-cb" value="${app.id}">
-                        </td>
-                        <td>
-                            <div class="d-flex align-items-center gap-2">
-                                <img src="${escapeHtml(app.avatar_url)}" class="rounded-circle object-fit-cover border" width="38" height="38" alt="">
-                                <div>
-                                    <div class="fw-semibold text-heading">${escapeHtml(app.ho_ten)}</div>
-                                    <small class="text-muted">${escapeHtml(app.tinh)} &bull; ${escapeHtml(app.kinh_nghiem)}</small>
-                                </div>
+                <tr class="export-app-row ${rowClass}" data-popup-url="${escapeHtml(app.popup_url)}" data-unlocked="${isUnlocked ? 1 : 0}">
+                    <td style="width: 40px;" class="ps-3" onclick="event.stopPropagation()">
+                        <input type="checkbox"
+                               class="form-check-input app-select-cb"
+                               value="${app.id}"
+                               data-unlocked="${isUnlocked ? 1 : 0}">
+                    </td>
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="app-avatar-wrap">
+                                <img src="${escapeHtml(app.avatar_url)}" class="app-avatar-img rounded-circle object-fit-cover border" width="38" height="38" alt="">
+                                <span class="app-lock-dot ${isUnlocked ? 'unlocked' : 'locked'}"
+                                      title="${isUnlocked ? 'Đã mở khóa thông tin & CV' : 'Chưa mở khóa thông tin & CV'}">
+                                    <i class="bx ${isUnlocked ? 'bx-lock-open-alt' : 'bx-lock-alt'}"></i>
+                                </span>
                             </div>
-                        </td>
-                        <td class="small fw-medium">${escapeHtml(app.luong)}</td>
-                        <td><span class="badge ${escapeHtml(badgeClass)}">${escapeHtml(badgeLabel)}</span></td>
-                        <td class="small text-muted text-nowrap">${escapeHtml(app.ngay_ung_tuyen)}</td>
-                        <td class="text-end pe-3">
-                            <span class="btn btn-xs btn-icon btn-label-primary" title="Xem nhanh hồ sơ">
-                                <i class="bx bx-show"></i>
-                            </span>
-                        </td>
-                    </tr>`;
+                            <div>
+                                <div class="fw-semibold text-heading d-flex flex-wrap align-items-center">
+                                    <span>${escapeHtml(app.ho_ten)}</span>
+                                    ${accessBadge}
+                                </div>
+                                <small class="text-muted">${escapeHtml(app.tinh)} • ${escapeHtml(app.kinh_nghiem)}</small>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="small fw-medium">${escapeHtml(app.luong)}</td>
+                    <td><span class="badge ${escapeHtml(badgeClass)}">${escapeHtml(badgeLabel)}</span></td>
+                    <td class="small text-muted text-nowrap">${escapeHtml(app.ngay_ung_tuyen)}</td>
+                    <td class="text-end pe-3">
+                        <span class="btn btn-xs btn-icon ${isUnlocked ? 'btn-label-primary' : 'btn-label-warning'}"
+                              title="${isUnlocked ? 'Xem nhanh hồ sơ đầy đủ' : 'Xem trước hồ sơ (đang khóa liên hệ)'}">
+                            <i class="bx ${isUnlocked ? 'bx-show' : 'bx-lock-alt'}"></i>
+                        </span>
+                    </td>
+                </tr>`;
             }).join('');
 
             pane.innerHTML = `
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0">
-                        <thead class="table-light sticky-top">
-                            <tr>
-                                <th class="ps-3"><input type="checkbox" class="form-check-input" id="checkAllApps"></th>
-                                <th>Ứng viên</th>
-                                <th>Mức lương</th>
-                                <th>Trạng thái</th>
-                                <th>Ngày nộp</th>
-                                <th class="text-end pe-3"></th>
-                            </tr>
-                        </thead>
-                        <tbody>${rowsHtml}</tbody>
-                    </table>
-                </div>`;
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light sticky-top">
+                        <tr>
+                            <th class="ps-3"><input type="checkbox" class="form-check-input" id="checkAllApps"></th>
+                            <th>Ứng viên</th>
+                            <th>Mức lương</th>
+                            <th>Trạng thái</th>
+                            <th>Ngày nộp</th>
+                            <th class="text-end pe-3"></th>
+                        </tr>
+                    </thead>
+                    <tbody>${rowsHtml}</tbody>
+                </table>
+            </div>`;
 
+            // Chọn tất cả
             document.getElementById('checkAllApps')?.addEventListener('change', (e) => {
                 pane.querySelectorAll('.app-select-cb').forEach(cb => cb.checked = e.target
                     .checked);
                 syncAppSelectionUI();
             });
+
+            // Chọn nhanh chỉ các ứng viên đã mở khóa (để tải ZIP CV lẻ không bị vướng hồ sơ khóa)
+            document.getElementById('btnSelectUnlockedOnly')?.addEventListener('click', () => {
+                pane.querySelectorAll('.app-select-cb').forEach(cb => {
+                    cb.checked = cb.dataset.unlocked === '1';
+                });
+                syncAppSelectionUI();
+            });
+
             pane.querySelectorAll('.app-select-cb').forEach(cb => cb.addEventListener('change',
                 syncAppSelectionUI));
             pane.querySelectorAll('.export-app-row').forEach(row => {
@@ -596,11 +776,11 @@ document.addEventListener('DOMContentLoaded', () => {
             syncAppSelectionUI();
         } catch (err) {
             pane.innerHTML = `
-                <div class="export-empty-state">
-                    <div class="export-empty-icon text-danger bg-label-danger"><i class="bx bx-error-circle"></i></div>
-                    <div class="fw-semibold text-danger mb-1">Không thể tải dữ liệu</div>
-                    <div class="small text-muted">Vui lòng tải lại trang và thử lại.</div>
-                </div>`;
+            <div class="export-empty-state">
+                <div class="export-empty-icon text-danger bg-label-danger"><i class="bx bx-error-circle"></i></div>
+                <div class="fw-semibold text-danger mb-1">Không thể tải dữ liệu</div>
+                <div class="small text-muted">Vui lòng tải lại trang và thử lại.</div>
+            </div>`;
         }
     }
 

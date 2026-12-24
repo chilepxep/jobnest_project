@@ -3,11 +3,11 @@
 namespace App\Services\ApplicationExport;
 
 use App\Models\Application;
-use App\Models\Job;
 use App\Services\ApplicationExport\DTO\ExportFilterDTO;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Collection;
 use ZipArchive;
 
 class CvArchiveService
@@ -16,7 +16,7 @@ class CvArchiveService
 
     /**
      * Nén CV theo cấu trúc: RootFolder / Ten_Tin_Tuyen_Dung / AppID_TenUngVien.pdf
-     * Ném ValidationException nếu có bất kỳ tin nào không cho phép tải CV.
+     * Chỉ chặn nếu trong danh sách đang chọn có hồ sơ chưa được mở khóa (cả cấp Tin lẫn mở khóa lẻ).
      *
      * @return array{path: string, download_name: string}
      */
@@ -31,28 +31,15 @@ class CvArchiveService
             ]);
 
         if ($filter->isByApplications()) {
+            if ($filter->applicationIds === []) {
+                throw ValidationException::withMessages(['application_ids' => 'Vui lòng chọn ít nhất 1 ứng viên.']);
+            }
             $query->whereIn('id', $filter->applicationIds);
-            $selectedJobs = Job::where('company_id', $filter->companyId)
-                ->whereIn('id', (clone $query)->distinct()->pluck('job_id'))
-                ->get(['id', 'tieu_de', 'quyen_xem_cv_day_du']);
         } else {
             if ($filter->jobIds === []) {
                 throw ValidationException::withMessages(['job_ids' => 'Vui lòng chọn ít nhất 1 tin tuyển dụng.']);
             }
             $query->whereIn('job_id', $filter->jobIds);
-            $selectedJobs = Job::where('company_id', $filter->companyId)
-                ->whereIn('id', $filter->jobIds)
-                ->get(['id', 'tieu_de', 'quyen_xem_cv_day_du']);
-        }
-
-        // CHỐT CHẶN NGHIÊM NGẶT: Phát hiện bất kỳ tin nào bị khóa -> chặn ngay và liệt kê rõ tên tin
-        $blockedJobs = $selectedJobs->where('quyen_xem_cv_day_du', false);
-        if ($blockedJobs->isNotEmpty()) {
-            $names = $blockedJobs->pluck('tieu_de')->map(fn ($t) => "• {$t}")->implode("\n");
-
-            throw ValidationException::withMessages([
-                'blocked_jobs' => "Không thể tải CV vì các tin tuyển dụng sau chưa mở khóa xem Full CV. Vui lòng bỏ chọn:\n{$names}",
-            ]);
         }
 
         if ($filter->statuses !== []) {
@@ -62,6 +49,30 @@ class CvArchiveService
         $applications = $query->orderBy('job_id')->get();
         if ($applications->isEmpty()) {
             throw ValidationException::withMessages(['cv' => 'Không có ứng viên nào khớp với bộ lọc để tải CV.']);
+        }
+
+        // CHỐT CHẶN THEO TỪNG HỒ SƠ: Cho phép nếu Tin mở Full HOẶC ứng viên đã mua lượt mở khóa lẻ
+        $blockedApps = $applications->reject(fn (Application $app) => $app->canViewFullContact());
+
+        if ($blockedApps->isNotEmpty()) {
+            if ($filter->isByApplications()) {
+                $names = $blockedApps
+                    ->map(fn (Application $app) => "• {$app->candidate?->ho_ten} (Hồ sơ #{$app->id})")
+                    ->implode("\n");
+
+                throw ValidationException::withMessages([
+                    'blocked_jobs' => "Không thể tải CV vì các hồ sơ sau chưa được mở khóa. Vui lòng bỏ chọn hoặc mở khóa trước:\n{$names}",
+                ]);
+            }
+
+            $names = $blockedApps
+                ->groupBy('job_id')
+                ->map(fn (Collection $apps) => "• {$apps->first()->job?->tieu_de} (còn {$apps->count()} hồ sơ chưa mở khóa)")
+                ->implode("\n");
+
+            throw ValidationException::withMessages([
+                'blocked_jobs' => "Không thể tải CV vì các tin sau còn hồ sơ chưa mở khóa. Bạn có thể chọn riêng từng ứng viên đã mở khóa ở cột bên phải:\n{$names}",
+            ]);
         }
 
         $timestamp  = now()->format('Ymd_His');
@@ -78,7 +89,6 @@ class CvArchiveService
             throw new \RuntimeException('Không thể khởi tạo tệp nén ZIP.');
         }
 
-        $disk       = Storage::disk(self::CV_DISK);
         $addedCount = 0;
 
         foreach ($applications->groupBy('job_id') as $jobId => $apps) {
@@ -87,20 +97,22 @@ class CvArchiveService
             $missing   = [];
 
             foreach ($apps as $app) {
-                $cv = $app->cv;
-                if (!$cv || $cv->loai !== 'tai_len' || !$cv->file_url || !$disk->exists($cv->file_url)) {
-                    $missing[] = "- {$app->candidate?->ho_ten} (Hồ sơ #{$app->id}): Không có tệp CV tải lên.";
+                $cv       = $app->cv;
+                $fullPath = $this->resolveCvFilePath($cv);
+
+                if (!$fullPath) {
+                    $reason = ($cv && $cv->loai === 'tao_tren_he_thong')
+                        ? 'CV tạo trên hệ thống chưa xuất tệp PDF (vui lòng mở xem trực tiếp ở trang chi tiết hồ sơ).'
+                        : 'Không tìm thấy tệp CV trên máy chủ.';
+                    $missing[] = "- {$app->candidate?->ho_ten} (Hồ sơ #{$app->id}): {$reason}";
                     continue;
                 }
 
-                $ext      = pathinfo($cv->file_url, PATHINFO_EXTENSION) ?: 'pdf';
+                $ext      = strtolower(pathinfo($fullPath, PATHINFO_EXTENSION)) ?: 'pdf';
                 $fileName = $app->id . '_' . (Str::slug($app->candidate?->ho_ten ?? 'ung_vien', '_') ?: 'cv') . ".{$ext}";
-                $fullPath = storage_path('app/private/' . ltrim($cv->file_url, '/'));
 
-                if (is_file($fullPath)) {
-                    $zip->addFile($fullPath, "{$subFolder}/{$fileName}");
-                    $addedCount++;
-                }
+                $zip->addFile($fullPath, "{$subFolder}/{$fileName}");
+                $addedCount++;
             }
 
             if ($missing !== []) {
@@ -112,12 +124,42 @@ class CvArchiveService
 
         if ($addedCount === 0) {
             @unlink($zipPath);
-            throw ValidationException::withMessages(['cv' => 'Các ứng viên đã chọn không có tệp CV tải lên nào hợp lệ.']);
+            throw ValidationException::withMessages(['cv' => 'Các ứng viên đã chọn không có tệp CV hợp lệ nào để nén tải xuống.']);
         }
 
         return [
             'path'          => $zipPath,
             'download_name' => "{$rootFolder}.zip",
         ];
+    }
+
+    /**
+     * Tìm đường dẫn vật lý thực tế của tệp CV trên cả disk 'public' và 'local'.
+     */
+    private function resolveCvFilePath($cv): ?string
+    {
+        if (!$cv || empty($cv->file_url)) {
+            return null;
+        }
+
+        $rawPath        = ltrim((string) $cv->file_url, '/');
+        $normalizedPath = ltrim(preg_replace('#^(storage|public)/#', '', $rawPath), '/');
+        $pathsToTry     = array_unique(array_filter([$rawPath, $normalizedPath]));
+
+        foreach (['public', self::CV_DISK] as $diskName) {
+            /** @var \Illuminate\Filesystem\FilesystemAdapter $disk */
+            $disk = Storage::disk($diskName);
+
+            foreach ($pathsToTry as $candidatePath) {
+                if ($disk->exists($candidatePath)) {
+                    $fullPath = $disk->path($candidatePath);
+                    if (is_file($fullPath)) {
+                        return $fullPath;
+                    }
+                }
+            }
+        }
+
+        return null;
     }
 }

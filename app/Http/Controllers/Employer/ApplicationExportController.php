@@ -97,7 +97,7 @@ class ApplicationExportController extends Controller
     }
 
     /** API cho cột phải của giao diện 2 cột: lấy danh sách ứng viên theo 1 tin tuyển dụng. */
-    public function jobApplications(Request $request, Job $job): JsonResponse
+public function jobApplications(Request $request, Job $job): JsonResponse
     {
         Gate::authorize('manage', $job);
 
@@ -115,20 +115,25 @@ class ApplicationExportController extends Controller
             $query->whereIn('trang_thai', $statuses);
         }
 
-        $apps = $query->get()->map(fn (Application $app) => [
-            'id'              => $app->id,
-            'ho_ten'          => $app->candidate?->ho_ten ?? 'Ứng viên',
-            'avatar_url'      => $app->candidate?->user?->avatar_url ?: asset('images/default-avatar.png'),
-            'kinh_nghiem'     => $app->candidate?->so_nam_kinh_nghiem !== null ? $app->candidate->so_nam_kinh_nghiem . ' năm' : 'Chưa rõ',
-            'luong'           => $app->candidate?->muc_luong_mong_muon ? number_format($app->candidate->muc_luong_mong_muon, 0, ',', '.') . ' ₫' : 'Thỏa thuận',
-            'tinh'            => $app->candidate?->province?->ten_tinh ?? '—',
-            'trang_thai'      => $app->trang_thai,
-            'trang_thai_meta' => Application::STATUSES[$app->trang_thai] ?? null,
-            'ngay_ung_tuyen'  => $app->ngay_ung_tuyen?->format('d/m/Y H:i'),
-            'can_view_full'   => (bool) $job->quyen_xem_cv_day_du,
-            'detail_url'      => route('employer.applications.show', $app),
-            'popup_url'       => route('employer.applications.popup', $app),
-        ]);
+        $apps = $query->get()->map(function (Application $app) use ($job) {
+            $app->setRelation('job', $job);
+            $canViewFull = $app->canViewFullContact();
+
+            return [
+                'id'              => $app->id,
+                'ho_ten'          => $app->candidate?->ho_ten ?? 'Ứng viên',
+                'avatar_url'      => $app->candidate?->user?->avatar_url ?: asset('images/default-avatar.png'),
+                'kinh_nghiem'     => $app->candidate?->so_nam_kinh_nghiem !== null ? $app->candidate->so_nam_kinh_nghiem . ' năm' : 'Chưa rõ',
+                'luong'           => $app->candidate?->muc_luong_mong_muon ? number_format($app->candidate->muc_luong_mong_muon, 0, ',', '.') . ' ₫' : 'Thỏa thuận',
+                'tinh'            => $app->candidate?->province?->ten_tinh ?? '—',
+                'trang_thai'      => $app->trang_thai,
+                'trang_thai_meta' => Application::STATUSES[$app->trang_thai] ?? null,
+                'ngay_ung_tuyen'  => $app->ngay_ung_tuyen?->format('d/m/Y H:i'),
+                'can_view_full'   => $canViewFull,
+                'detail_url'      => route('employer.applications.show', $app),
+                'popup_url'       => route('employer.applications.popup', $app),
+            ];
+        });
 
         return response()->json([
             'job' => [

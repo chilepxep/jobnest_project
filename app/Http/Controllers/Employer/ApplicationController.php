@@ -20,6 +20,7 @@ use App\Models\CvView;
 use App\Services\Packages\PackageQuotaService;
 use DomainException;
 use Illuminate\Validation\ValidationException;
+use App\Support\CvTemplateRegistry;
 
 
 class ApplicationController extends Controller
@@ -122,6 +123,26 @@ class ApplicationController extends Controller
             $canViewFull ? 'candidate.user:id,email,phone,avatar_url' : 'candidate.user:id,avatar_url',
         ]);
 
+        // Kiểm tra khả năng xem & tải CV (hỗ trợ cả CV tải lên lẫn CV tạo trên hệ thống)
+        $hasPhysicalCv = false;
+        $canPreviewCv  = false;
+        $cvExt         = '';
+        $isPdfCv       = false;
+
+        if ($canViewFull && $application->cv) {
+            $cv = $application->cv;
+
+            if (!empty($cv->file_url)) {
+                $hasPhysicalCv = Storage::disk(self::CV_DISK)->exists($cv->file_url)
+                    || (self::CV_DISK !== 'public' && Storage::disk('public')->exists($cv->file_url));
+            }
+
+            $hasOnlineJson = $cv->loai === 'tao_tren_he_thong' && !empty($cv->noi_dung_json);
+            $canPreviewCv  = $hasPhysicalCv || $hasOnlineJson;
+            $cvExt         = $hasPhysicalCv ? strtolower(pathinfo($cv->file_url, PATHINFO_EXTENSION)) : '';
+            $isPdfCv       = $hasPhysicalCv && $cvExt === 'pdf';
+        }
+
         $emailTemplates = $canViewFull
             ? app(\App\Services\CandidateContact\EmailTemplateRegistry::class)->forApplication($application, $employer)
             : [];
@@ -131,6 +152,10 @@ class ApplicationController extends Controller
         return view('employer.applications.show', compact(
             'application',
             'canViewFull',
+            'hasPhysicalCv',
+            'canPreviewCv',
+            'cvExt',
+            'isPdfCv',
             'emailTemplates',
             'quotaSummary'
         ));
@@ -206,35 +231,70 @@ class ApplicationController extends Controller
     // Xem / tải file CV đính kèm
     // ------------------------------------------------------------------
 
-    public function viewCv(Request $request, Application $application)
-    {
-        $application->load('job', 'cv');
-        Gate::authorize('manage', $application);
+            public function viewCv(Request $request, Application $application)
+        {
+            $application->load('job', 'cv', 'candidate');
+            Gate::authorize('manage', $application);
 
-        if (!$application->canViewFullContact()) {
-            return back()->with('error', 'Tin tuyển dụng này không hỗ trợ xem CV chi tiết. Vui lòng nâng cấp gói dịch vụ để mở khóa.');
-        }
+            if (!$application->canViewFullContact()) {
+                return back()->with('error', 'Tin tuyển dụng này không hỗ trợ xem CV chi tiết. Vui lòng nâng cấp gói dịch vụ để mở khóa.');
+            }
 
-        $cv   = $application->cv;
-        /** @var \Illuminate\Filesystem\FilesystemAdapter $disk */
-        $disk = Storage::disk(self::CV_DISK);
+            $cv = $application->cv;
+            if (!$cv) {
+                abort(404, 'Không tìm thấy tệp CV đính kèm của ứng viên.');
+            }
 
-        if (!$cv || $cv->loai !== 'tai_len' || !$cv->file_url || !$disk->exists($cv->file_url)) {
+            // 1. Tìm file vật lý (hỗ trợ cả CV tải lên lẫn CV tạo online đã xuất PDF)
+            /** @var \Illuminate\Filesystem\FilesystemAdapter|null $resolvedDisk */
+            $resolvedDisk = null;
+            if (!empty($cv->file_url)) {
+                /** @var \Illuminate\Filesystem\FilesystemAdapter $primaryDisk */
+                $primaryDisk = Storage::disk(self::CV_DISK);
+
+                if ($primaryDisk->exists($cv->file_url)) {
+                    $resolvedDisk = $primaryDisk;
+                } elseif (self::CV_DISK !== 'public' && Storage::disk('public')->exists($cv->file_url)) {
+                   /** @var \Illuminate\Filesystem\FilesystemAdapter $publicDisk */
+            $publicDisk = Storage::disk('public');
+
+            if ($publicDisk->exists($cv->file_url)) {
+                $resolvedDisk = $publicDisk;
+            }
+                }
+            }
+
+            if ($resolvedDisk) {
+                $this->recordCvView($application, $cv, $this->employer());
+
+                if ($request->boolean('download')) {
+                    $ext  = pathinfo($cv->file_url, PATHINFO_EXTENSION);
+                    $name = (Str::slug((string) $cv->ten_cv) ?: 'cv') . ($ext !== '' ? ".{$ext}" : '');
+
+                    return $resolvedDisk->download($cv->file_url, $name);
+                }
+
+                // 'nosniff': bắt trình duyệt tôn trọng loại file, không tự đoán
+                return $resolvedDisk->response($cv->file_url, null, ['X-Content-Type-Options' => 'nosniff']);
+            }
+
+            // 2. Fallback: CV tạo online chưa bấm "Hoàn thành" (chưa có file PDF, chỉ có JSON)
+            if ($cv->loai === 'tao_tren_he_thong' && !empty($cv->noi_dung_json)) {
+                $this->recordCvView($application, $cv, $this->employer());
+
+                $payload = CvTemplateRegistry::normalizePayload($cv->noi_dung_json);
+
+                return view('employer.applications.cv-preview', [
+                    'application' => $application,
+                    'cv'          => $cv,
+                    'payload'     => $payload,
+                    'fonts'       => CvTemplateRegistry::FONTS,
+                    'labelsMap'   => CvTemplateRegistry::LABELS,
+                ]);
+            }
+
             abort(404, 'Không tìm thấy tệp CV đính kèm của ứng viên.');
         }
-
-        $this->recordCvView($application, $cv, $this->employer());
-
-        if ($request->boolean('download')) {
-            $ext  = pathinfo($cv->file_url, PATHINFO_EXTENSION);
-            $name = (Str::slug((string) $cv->ten_cv) ?: 'cv') . ($ext !== '' ? ".{$ext}" : '');
-
-            return $disk->download($cv->file_url, $name);
-        }
-
-        // 'nosniff': bắt trình duyệt tôn trọng loại file, không tự đoán (phòng file độc hại giả dạng PDF)
-        return $disk->response($cv->file_url, null, ['X-Content-Type-Options' => 'nosniff']);
-    }
 
     /**
      * Mở khóa lẻ thông tin liên hệ & CV của 1 ứng viên bằng gói `xem_cv`.

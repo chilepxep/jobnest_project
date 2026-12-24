@@ -44,7 +44,6 @@ class ApplicationExportDataService
 
         $applications = $query->get();
 
-        // Nếu lọc theo job_ids, lấy đủ các job thuộc công ty (kể cả job chưa có ứng viên vẫn hiện sheet trống nếu cần)
         if (!$filter->isByApplications()) {
             $jobs = Job::where('company_id', $filter->companyId)
                 ->whereIn('id', $filter->jobIds)
@@ -56,23 +55,26 @@ class ApplicationExportDataService
 
             return $jobs->map(function (Job $job) use ($groupedApps) {
                 $apps = $groupedApps->get($job->id, collect());
+                $allUnlocked = (bool) $job->quyen_xem_cv_day_du
+                    || ($apps->isNotEmpty() && $apps->every(fn (Application $app) => $app->canViewFullContact()));
 
                 return [
                     'job'           => $job,
-                    'can_view_full' => (bool) $job->quyen_xem_cv_day_du,
+                    'can_view_full' => $allUnlocked,
                     'rows'          => $apps->map(fn (Application $app) => $this->formatRow($app)),
                 ];
             });
         }
 
-        // Trường hợp chọn lẻ ứng viên: vẫn gom theo job để mỗi sheet rõ ràng và áp dụng đúng quyền của từng job
         return $applications->groupBy('job_id')->map(function (Collection $apps) {
             /** @var Job $job */
             $job = $apps->first()->job;
+            $allUnlocked = (bool) $job->quyen_xem_cv_day_du
+                || $apps->every(fn (Application $app) => $app->canViewFullContact());
 
             return [
                 'job'           => $job,
-                'can_view_full' => (bool) $job->quyen_xem_cv_day_du,
+                'can_view_full' => $allUnlocked,
                 'rows'          => $apps->map(fn (Application $app) => $this->formatRow($app)),
             ];
         })->values();
@@ -83,24 +85,55 @@ class ApplicationExportDataService
      */
     public function inspectSelection(ExportFilterDTO $filter): array
     {
+        $query = Application::query()
+            ->whereHas('job', fn ($q) => $q->where('company_id', $filter->companyId))
+            ->with('job:id,company_id,tieu_de,quyen_xem_cv_day_du');
+
         if ($filter->isByApplications()) {
-            $jobIds = Application::whereIn('id', $filter->applicationIds)
-                ->whereHas('job', fn ($q) => $q->where('company_id', $filter->companyId))
-                ->distinct()
-                ->pluck('job_id')
-                ->all();
+            $query->whereIn('id', $filter->applicationIds);
+        } elseif ($filter->jobIds !== []) {
+            $query->whereIn('job_id', $filter->jobIds);
         } else {
-            $jobIds = $filter->jobIds;
+            return ['full_jobs' => collect(), 'locked_jobs' => collect()];
         }
+
+        if ($filter->statuses !== []) {
+            $query->whereIn('trang_thai', $filter->statuses);
+        }
+
+        $applications = $query->get();
+
+        // Xác định danh sách job cần kiểm tra
+        $jobIds = $filter->isByApplications()
+            ? $applications->pluck('job_id')->unique()->all()
+            : $filter->jobIds;
 
         $jobs = Job::where('company_id', $filter->companyId)
             ->whereIn('id', $jobIds)
             ->orderByDesc('quyen_xem_cv_day_du')
             ->get(['id', 'tieu_de', 'quyen_xem_cv_day_du']);
 
+        $appsByJob  = $applications->groupBy('job_id');
+        $fullJobs   = collect();
+        $lockedJobs = collect();
+
+        foreach ($jobs as $job) {
+            $jobApps = $appsByJob->get($job->id, collect());
+
+            // Tin đã mở Full HOẶC tất cả ứng viên đang chọn trong tin này đều đã được mở khóa lẻ -> cho vào full_jobs
+            $isEffectivelyFull = (bool) $job->quyen_xem_cv_day_du
+                || ($jobApps->isNotEmpty() && $jobApps->every(fn (Application $app) => $app->canViewFullContact()));
+
+            if ($isEffectivelyFull) {
+                $fullJobs->push($job);
+            } else {
+                $lockedJobs->push($job);
+            }
+        }
+
         return [
-            'full_jobs'   => $jobs->where('quyen_xem_cv_day_du', true)->values(),
-            'locked_jobs' => $jobs->where('quyen_xem_cv_day_du', false)->values(),
+            'full_jobs'   => $fullJobs->values(),
+            'locked_jobs' => $lockedJobs->values(),
         ];
     }
 
