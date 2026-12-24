@@ -136,7 +136,12 @@ class ApplicationController extends Controller
         $status = (string) $request->query('trang_thai', '');
 
         $query = $candidate->applications()
-            ->with(['job.company', 'job.locations.province', 'cv'])
+            ->with([
+                'job.company',
+                'job.locations.province',
+                'cv',
+                'statusHistories' => fn ($q) => $q->latest('created_at'),
+            ])
             ->latest('ngay_ung_tuyen');
 
         if ($status !== '' && array_key_exists($status, self::STATUS_META)) {
