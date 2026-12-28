@@ -49,6 +49,103 @@ $navAvatarUrl = Auth::user()?->avatar_full_url ?? asset('images/default-avatar.p
     <ul class="navbar-nav flex-row align-items-center ms-auto">
         <!-- Button -->
         <h6 class="mb-0 m-lg-3">{{auth()->user()->employer?->company?->ten_cong_ty ?? 'Nhà tuyển dụng'}}</h6>
+
+        <!-- Notification -->
+        <li class="nav-item dropdown-notifications navbar-dropdown dropdown me-3 me-xl-2">
+            <a class="nav-link dropdown-toggle hide-arrow d-inline-flex align-items-center justify-content-center p-1"
+                href="javascript:void(0);" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"
+                title="Thông báo">
+                <span class="position-relative d-inline-flex align-items-center justify-content-center">
+                    <i class="icon-base bx bx-bell icon-md"></i>
+                    @if (!empty($unreadNotificationsCount) && $unreadNotificationsCount > 0)
+                    <span
+                        class="position-absolute rounded-pill bg-danger text-white d-inline-flex align-items-center justify-content-center fw-semibold"
+                        style="top: -5px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; font-size: 0.65rem; line-height: 1; border: 2px solid #fff;">
+                        {{ $unreadNotificationsCount > 99 ? '99+' : $unreadNotificationsCount }}
+                    </span>
+                    @endif
+                </span>
+            </a>
+
+            <ul class="dropdown-menu dropdown-menu-end p-0" style="width: 370px; max-width: 92vw;">
+                <li class="dropdown-menu-header border-bottom">
+                    <div class="dropdown-header d-flex align-items-center py-3 px-3">
+                        <h6 class="mb-0 me-auto fw-bold">
+                            Thông báo
+                            @if (!empty($unreadNotificationsCount) && $unreadNotificationsCount > 0)
+                            <span class="badge bg-label-danger rounded-pill ms-1">{{ $unreadNotificationsCount }}
+                                mới</span>
+                            @endif
+                        </h6>
+
+                        @if (!empty($unreadNotificationsCount) && $unreadNotificationsCount > 0)
+                        <form method="POST" action="{{ route('employer.notifications.read-all') }}">
+                            @csrf
+                            <button type="submit" class="btn btn-icon btn-sm text-heading"
+                                title="Đánh dấu tất cả đã đọc">
+                                <i class="icon-base bx bx-envelope-open icon-sm"></i>
+                            </button>
+                        </form>
+                        @endif
+                    </div>
+                </li>
+
+                <li class="dropdown-notifications-list" style="max-height: 360px; overflow-y: auto;">
+                    <ul class="list-group list-group-flush">
+                        @forelse ($recentNotifications ?? [] as $noti)
+                        @php $meta = $noti->type_meta; @endphp
+                        <li
+                            class="list-group-item list-group-item-action px-3 py-2 {{ $noti->da_doc ? '' : 'bg-label-primary bg-opacity-10' }}">
+                            <a href="{{ route('employer.notifications.open', $noti->id) }}"
+                                class="d-flex align-items-start gap-3 text-decoration-none">
+                                <div class="flex-shrink-0 mt-1">
+                                    <span
+                                        class="avatar-initial rounded-circle d-inline-flex align-items-center justify-content-center {{ $meta['bg'] }}"
+                                        style="width: 38px; height: 38px;">
+                                        <i class="bx {{ $meta['icon'] }} fs-5"></i>
+                                    </span>
+                                </div>
+                                <div class="flex-grow-1 overflow-hidden">
+                                    <h6 class="small mb-1 text-heading {{ $noti->da_doc ? 'fw-medium' : 'fw-bold' }}">
+                                        {{ $noti->tieu_de }}
+                                    </h6>
+                                    @if ($noti->noi_dung)
+                                    <small class="mb-1 d-block text-body text-truncate">
+                                        {{ $noti->noi_dung }}
+                                    </small>
+                                    @endif
+                                    <small class="text-muted">
+                                        {{ $noti->created_at?->diffForHumans() }}
+                                    </small>
+                                </div>
+                                @if (! $noti->da_doc)
+                                <div class="flex-shrink-0 mt-2">
+                                    <span class="badge badge-dot bg-primary"></span>
+                                </div>
+                                @endif
+                            </a>
+                        </li>
+                        @empty
+                        <li class="list-group-item text-center py-4 text-muted small">
+                            <i class="bx bx-bell-off fs-2 d-block mx-auto mb-2 opacity-50"></i>
+                            Chưa có thông báo nào.
+                        </li>
+                        @endforelse
+                    </ul>
+                </li>
+
+                <li class="border-top">
+                    <div class="d-grid p-2">
+                        <a class="btn btn-primary btn-sm d-flex justify-content-center align-items-center"
+                            href="{{ route('employer.notifications.index') }}">
+                            <span>Xem tất cả thông báo</span>
+                        </a>
+                    </div>
+                </li>
+            </ul>
+        </li>
+        <!--/ Notification -->
+
         <!-- User -->
         <li class="nav-item navbar-dropdown dropdown-user dropdown">
             <a class="nav-link dropdown-toggle hide-arrow p-0" href="javascript:void(0);" data-bs-toggle="dropdown">

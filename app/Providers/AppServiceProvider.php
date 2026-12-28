@@ -6,6 +6,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use App\Models\Notification;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -20,24 +21,34 @@ class AppServiceProvider extends ServiceProvider
     /**
      * Bootstrap any application services.
      */
-    public function boot(): void
+public function boot(): void
     {
         $verticalMenuJson = file_get_contents(base_path('resources/menu/verticalMenu.json'));
         $verticalMenuData = json_decode($verticalMenuJson);
 
         View::share('menuData', [$verticalMenuData]);
 
-        View::composer('layouts.candidate', function ($view) {
+        View::composer(['layouts.contentNavbarLayout', 'layouts.candidate'], function ($view) {
             $unreadCount = 0;
+            $recentNotifications = collect();
 
-            if (Auth::check() && Auth::user()->role === 'candidate') {
-                $unreadCount = DB::table('notifications')
-                    ->where('user_id', Auth::id())
-                    ->where('da_doc', 0)
+            if (Auth::check()) {
+                $userId = Auth::id();
+
+                $unreadCount = Notification::where('user_id', $userId)
+                    ->unread()
                     ->count();
+
+                $recentNotifications = Notification::where('user_id', $userId)
+                    ->latest('created_at')
+                    ->limit(5)
+                    ->get();
             }
 
-            $view->with('unreadNotificationsCount', $unreadCount);
+            $view->with([
+                'unreadNotificationsCount' => $unreadCount,
+                'recentNotifications'      => $recentNotifications,
+            ]);
         });
     }
 }

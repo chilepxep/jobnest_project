@@ -386,9 +386,7 @@
                             <li>
                                 <hr class="dropdown-divider my-1">
                             </li>
-                            <li><a class="dropdown-item rounded-3 py-2"
-                                    href="{{ $navRoute('candidate.job-alerts.index') }}"><i
-                                        class="bx bx-bell-plus me-2 text-brand"></i>Cảnh báo việc làm</a></li>
+
                             <li><a class="dropdown-item rounded-3 py-2"
                                     href="{{ $navRoute('candidate.reports.index') }}"><i
                                         class="bx bx-flag me-2 text-brand"></i>Báo cáo của tôi</a></li>
@@ -407,17 +405,87 @@
 
                     @if ($isCandidateVerified)
                     <div class="d-flex align-items-center justify-content-center gap-2">
-                        <a href="{{ $navRoute('candidate.notifications.index') }}" class="icon-circle-btn"
-                            title="Thông báo">
-                            <i class="bx bx-bell fs-5"></i>
-                            @if (!empty($unreadNotificationsCount) && $unreadNotificationsCount > 0)
-                            <span
-                                class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger"
-                                style="font-size: 0.65rem;">
-                                {{ $unreadNotificationsCount > 99 ? '99+' : $unreadNotificationsCount }}
-                            </span>
-                            @endif
-                        </a>
+                        <div class="dropdown">
+                            <button type="button" class="icon-circle-btn position-relative border-0"
+                                data-bs-toggle="dropdown" aria-expanded="false" title="Thông báo">
+                                <i class="bx bx-bell fs-5"></i>
+                                @if (!empty($unreadNotificationsCount) && $unreadNotificationsCount > 0)
+                                <span
+                                    class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger"
+                                    style="font-size: 0.65rem;">
+                                    {{ $unreadNotificationsCount > 99 ? '99+' : $unreadNotificationsCount }}
+                                </span>
+                                @endif
+                            </button>
+
+                            <div class="dropdown-menu dropdown-menu-end shadow-lg border-0 rounded-4 p-0 mt-2"
+                                style="width: 360px; max-width: 92vw; overflow: hidden;">
+                                <div
+                                    class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom bg-light">
+                                    <span class="fw-bold small">
+                                        Thông báo
+                                        @if (!empty($unreadNotificationsCount) && $unreadNotificationsCount > 0)
+                                        <span
+                                            class="badge bg-danger rounded-pill ms-1">{{ $unreadNotificationsCount }}</span>
+                                        @endif
+                                    </span>
+
+                                    @if (!empty($unreadNotificationsCount) && $unreadNotificationsCount > 0)
+                                    <form method="POST" action="{{ route('candidate.notifications.read-all') }}">
+                                        @csrf
+                                        <button type="submit"
+                                            class="btn btn-link btn-sm p-0 text-decoration-none small">
+                                            Đọc tất cả
+                                        </button>
+                                    </form>
+                                    @endif
+                                </div>
+
+                                <div style="max-height: 360px; overflow-y: auto;">
+                                    @forelse ($recentNotifications ?? [] as $noti)
+                                    @php $meta = $noti->type_meta; @endphp
+                                    <a href="{{ route('candidate.notifications.open', $noti->id) }}"
+                                        class="dropdown-item px-3 py-2 border-bottom text-wrap d-flex gap-2 align-items-start {{ $noti->da_doc ? '' : 'bg-primary bg-opacity-10' }}">
+                                        <span
+                                            class="rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0 {{ $meta['bg'] }}"
+                                            style="width: 34px; height: 34px;">
+                                            <i class="bx {{ $meta['icon'] }} fs-5"></i>
+                                        </span>
+                                        <div class="flex-grow-1 overflow-hidden">
+                                            <div
+                                                class="small {{ $noti->da_doc ? 'fw-medium text-dark' : 'fw-bold text-dark' }}">
+                                                {{ $noti->tieu_de }}
+                                            </div>
+                                            @if ($noti->noi_dung)
+                                            <div class="text-muted text-truncate" style="font-size: 0.78rem;">
+                                                {{ $noti->noi_dung }}
+                                            </div>
+                                            @endif
+                                            <div class="text-muted mt-1" style="font-size: 0.72rem;">
+                                                {{ $noti->created_at?->diffForHumans() }}
+                                            </div>
+                                        </div>
+                                        @if (! $noti->da_doc)
+                                        <span class="bg-primary rounded-circle flex-shrink-0 mt-2"
+                                            style="width: 8px; height: 8px;"></span>
+                                        @endif
+                                    </a>
+                                    @empty
+                                    <div class="text-center py-4 px-3 text-muted small">
+                                        <i class="bx bx-bell-off fs-2 d-block mb-1 opacity-50"></i>
+                                        Chưa có thông báo nào.
+                                    </div>
+                                    @endforelse
+                                </div>
+
+                                <div class="text-center py-2 bg-white border-top">
+                                    <a href="{{ route('candidate.notifications.index') }}"
+                                        class="small fw-semibold text-brand text-decoration-none">
+                                        Xem tất cả thông báo
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
 
                         <div class="dropdown">
                             <button

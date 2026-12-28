@@ -33,6 +33,28 @@ class Report extends Model
         'ngay_xu_ly' => 'datetime',
     ];
 
+    public const STATUS_BADGES = [
+        'cho_xu_ly' => 'bg-warning bg-opacity-10 text-warning',
+        'da_xu_ly'  => 'bg-success bg-opacity-10 text-success',
+        'bo_qua'    => 'bg-secondary bg-opacity-10 text-secondary',
+    ];
+
+    public const REASONS = [
+        'job' => [
+            'Lừa đảo, thu phí ứng viên trái phép',
+            'Thông tin mô tả / mức lương sai sự thật',
+            'Tin tuyển dụng có nội dung phản cảm, vi phạm pháp luật',
+            'Tin hết hạn hoặc đăng trùng lặp nhiều lần',
+            'Lý do khác',
+        ],
+        'company' => [
+            'Công ty có dấu hiệu lừa đảo, mạo danh',
+            'Thông tin doanh nghiệp / địa chỉ không chính xác',
+            'Môi trường làm việc / nội dung giới thiệu vi phạm quy định',
+            'Lý do khác',
+        ],
+    ];
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

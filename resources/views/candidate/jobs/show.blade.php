@@ -48,6 +48,30 @@
     object-fit: contain;
     padding: 6px;
 }
+
+.btn-report-subtle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: #ffffff;
+    color: #64748b;
+    border: 1px solid #e2e8f0;
+    font-size: 0.875rem;
+    font-weight: 500;
+    transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
+}
+
+.btn-report-subtle:hover,
+.btn-report-subtle:focus-visible {
+    background: #fef2f2;
+    color: #dc2626;
+    border-color: #fecaca;
+}
+
+.btn-report-subtle:active {
+    transform: scale(0.98);
+}
 </style>
 @endpush
 
@@ -159,27 +183,28 @@ $companyUrl = $safeRoute('candidate.companies.show', ['slug' => $job->company->s
                     </div>
 
                     {{-- Cụm nút hành động --}}
-                    <div class="d-flex flex-wrap gap-2">
+                    <div class="d-flex flex-wrap align-items-center gap-2">
                         @if ($isExpired)
-                        <button type="button" class="btn btn-secondary rounded-pill px-4" disabled>
+                        <button type="button" class="btn btn-secondary rounded-pill px-4 py-2" disabled>
                             <i class="bx bx-time-five me-1"></i>Đã hết hạn nộp hồ sơ
                         </button>
                         @elseif (! auth()->check() || auth()->user()->role !== 'candidate')
-                        <a href="{{ route('candidate.login') }}" class="btn btn-brand rounded-pill px-4">
+                        <a href="{{ route('candidate.login') }}" class="btn btn-brand rounded-pill px-4 py-2">
                             <i class="bx bx-send me-1"></i>Đăng nhập để ứng tuyển
                         </a>
                         @elseif ($existingApplication)
-                        <a href="{{ route('candidate.applications.index') }}" class="btn btn-success rounded-pill px-4">
+                        <a href="{{ route('candidate.applications.index') }}"
+                            class="btn btn-success rounded-pill px-4 py-2">
                             <i class="bx bx-check-circle me-1"></i>Đã ứng tuyển
                             ({{ $existingApplication->ngay_ung_tuyen?->format('d/m/Y') }})
                         </a>
                         @elseif ($completion && ! $completion['can_apply'])
-                        <button type="button" class="btn btn-warning text-dark fw-semibold rounded-pill px-4"
+                        <button type="button" class="btn btn-warning text-dark fw-semibold rounded-pill px-4 py-2"
                             data-bs-toggle="modal" data-bs-target="#incompleteProfileModal">
                             <i class="bx bx-lock-alt me-1"></i>Hoàn thiện hồ sơ để ứng tuyển
                         </button>
                         @else
-                        <button type="button" class="btn btn-brand rounded-pill px-4" data-bs-toggle="modal"
+                        <button type="button" class="btn btn-brand rounded-pill px-4 py-2" data-bs-toggle="modal"
                             data-bs-target="#applyJobModal">
                             <i class="bx bx-send me-1"></i>Ứng tuyển ngay
                         </button>
@@ -189,16 +214,31 @@ $companyUrl = $safeRoute('candidate.companies.show', ['slug' => $job->company->s
                         <form method="POST" action="{{ route('candidate.jobs.save', $job->id) }}">
                             @csrf
                             <button type="submit"
-                                class="btn {{ $isSaved ? 'btn-brand' : 'btn-outline-primary' }} rounded-3 px-4 py-2">
+                                class="btn {{ $isSaved ? 'btn-brand' : 'btn-outline-primary' }} rounded-pill px-4 py-2">
                                 <i class="bx {{ $isSaved ? 'bxs-bookmark' : 'bx-bookmark' }} me-1"></i>
                                 {{ $isSaved ? 'Đã lưu tin' : 'Lưu tin' }}
                             </button>
                         </form>
                         @else
-                        <a href="{{ route('candidate.login') }}" class="btn btn-outline-primary rounded-3 px-4 py-2">
+                        <a href="{{ route('candidate.login') }}" class="btn btn-outline-primary rounded-pill px-4 py-2">
                             <i class="bx bx-bookmark me-1"></i>Lưu tin
                         </a>
                         @endif
+
+                        @auth
+                        <button type="button" class="btn btn-report-subtle rounded-pill px-3 py-2"
+                            data-bs-toggle="modal" data-bs-target="#reportModal-job-{{ $job->id }}"
+                            title="Báo cáo tin tuyển dụng vi phạm">
+                            <i class="bx bx-flag fs-6"></i>
+                            <span>Báo cáo tin</span>
+                        </button>
+                        @else
+                        <a href="{{ route('candidate.login') }}" class="btn btn-report-subtle rounded-pill px-3 py-2"
+                            title="Đăng nhập để báo cáo tin">
+                            <i class="bx bx-flag fs-6"></i>
+                            <span>Báo cáo tin</span>
+                        </a>
+                        @endauth
                     </div>
                 </div>
 

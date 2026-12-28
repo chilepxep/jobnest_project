@@ -61,6 +61,30 @@
     padding-left: 1.25rem;
     margin-bottom: 0.75rem;
 }
+
+.btn-report-subtle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: #ffffff;
+    color: #64748b;
+    border: 1px solid #e2e8f0;
+    font-size: 0.875rem;
+    font-weight: 500;
+    transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
+}
+
+.btn-report-subtle:hover,
+.btn-report-subtle:focus-visible {
+    background: #fef2f2;
+    color: #dc2626;
+    border-color: #fecaca;
+}
+
+.btn-report-subtle:active {
+    transform: scale(0.98);
+}
 </style>
 @endpush
 
@@ -120,24 +144,37 @@ $company->province?->ten_tinh,
                         </div>
                     </div>
 
-                    <div class="pb-1">
+                    <div class="d-flex align-items-center gap-2 pb-1 flex-wrap">
+                        {{-- Nút theo dõi công ty --}}
                         @if (auth()->check() && auth()->user()->role === 'candidate')
                         <form method="POST" action="{{ route('candidate.companies.follow', $company->id) }}">
                             @csrf
                             <button type="submit"
-                                class="btn rounded-pill px-4 fw-semibold btn-follow-company {{ $isFollowing ? 'btn-brand is-following' : 'btn-outline-primary' }}">
+                                class="btn rounded-pill px-4 py-2 fw-semibold btn-follow-company {{ $isFollowing ? 'btn-brand is-following' : 'btn-outline-primary' }}">
                                 <i class="bx {{ $isFollowing ? 'bx-check' : 'bx-plus' }} me-1"></i>
-                                <span
-                                    class="follow-text">{{ $isFollowing ? 'Đang theo dõi' : 'Theo dõi công ty' }}</span>
+                                <span class="follow-text">
+                                    {{ $isFollowing ? 'Đang theo dõi' : 'Theo dõi công ty' }}
+                                </span>
                             </button>
                         </form>
                         @else
                         <a href="{{ route('candidate.login') }}"
-                            class="btn btn-outline-primary rounded-pill px-4 fw-semibold">
+                            class="btn btn-outline-primary rounded-pill px-4 py-2 fw-semibold">
                             <i class="bx bx-plus me-1"></i>Theo dõi công ty
                         </a>
                         @endif
+
+                        {{-- Nút báo cáo công ty --}}
+                        @auth
+                        <button type="button" class="btn btn-report-subtle rounded-pill px-3 py-2"
+                            data-bs-toggle="modal" data-bs-target="#reportModal-company-{{ $company->id }}"
+                            title="Báo cáo công ty vi phạm">
+                            <i class="bx bx-flag fs-6"></i>
+                            <span>Báo cáo</span>
+                        </button>
+                        @endauth
                     </div>
+
                 </div>
             </div>
         </div>
@@ -410,4 +447,12 @@ $company->province?->ten_tinh,
         </div>
     </div>
 </section>
+
+@auth
+@include('candidate.reports._modal', [
+'targetType' => 'company',
+'targetId' => $company->id,
+'targetTitle' => $company->ten_cong_ty,
+])
+@endauth
 @endsection

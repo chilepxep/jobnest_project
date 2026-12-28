@@ -21,6 +21,7 @@ use App\Services\Packages\PackageQuotaService;
 use DomainException;
 use Illuminate\Validation\ValidationException;
 use App\Support\CvTemplateRegistry;
+use App\Models\Notification;
 
 
 class ApplicationController extends Controller
@@ -527,25 +528,24 @@ public function unlocked(Request $request)
         ]);
     }
 
-    private function notifyCandidateStatusChanged(Application $application, string $newStatus): void
-    {
-        $userId = $application->candidate?->user_id;
-        if (!$userId) {
-            return;
-        }
-
-        $statusLabel = Application::STATUSES[$newStatus]['label'] ?? $newStatus;
-
-        DB::table('notifications')->insert([
-            'user_id'    => $userId,
-            'loai'       => 'ho_so_cap_nhat',
-            'tieu_de'    => 'Hồ sơ ứng tuyển của bạn đã được cập nhật',
-            'noi_dung'   => "Hồ sơ cho vị trí \"{$application->job->tieu_de}\" đã chuyển sang trạng thái: {$statusLabel}.",
-            'lien_ket'   => null,
-            'da_doc'     => 0,
-            'created_at' => now(),
-        ]);
+private function notifyCandidateStatusChanged(Application $application, string $newStatus): void
+{
+    $userId = $application->candidate?->user_id;
+    if (!$userId) {
+        return;
     }
+
+    $statusLabel = Application::STATUSES[$newStatus]['label'] ?? $newStatus;
+    $jobTitle    = $application->job?->tieu_de ?? 'vị trí bạn đã ứng tuyển';
+
+    Notification::send(
+        userId: $userId,
+        loai: 'ho_so_cap_nhat',
+        tieuDe: "Hồ sơ chuyển sang: {$statusLabel}",
+        noiDung: "Hồ sơ ứng tuyển vị trí \"{$jobTitle}\" của bạn vừa được nhà tuyển dụng cập nhật sang trạng thái {$statusLabel}.",
+        lienKet: route('candidate.applications.index', ['trang_thai' => $newStatus], false),
+    );
+}
 
     private function recordCvView(Application $application, Cv $cv, Employer $employer): void
     {

@@ -19,6 +19,9 @@ use App\Http\Controllers\Candidate\CvController as CandidateCvController;
 use App\Http\Controllers\Candidate\CvBuilderController as CandidateCvBuilderController;
 use App\Http\Controllers\Candidate\ApplicationController as CandidateApplicationController;
 use App\Http\Controllers\Candidate\CompanyController as CandidateCompanyController;
+use App\Http\Controllers\Candidate\ReportController as CandidateReportController;
+use App\Http\Controllers\Candidate\NotificationController as CandidateNotificationController;
+use App\Http\Controllers\Employer\NotificationController as EmployerNotificationController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\HomeController;
 
@@ -123,6 +126,30 @@ Route::prefix('candidate')->name('candidate.')->middleware('candidate.verified')
             Route::delete('/companies/{company}/reviews/{review}', [CandidateCompanyController::class, 'destroyReview'])
                 ->whereNumber(['company', 'review'])
                 ->name('companies.reviews.destroy');
+
+                //cảnh báo và báo cáo việc làm 
+            Route::get('/reports', [CandidateReportController::class, 'index'])
+                ->name('reports.index');
+            Route::post('/reports', [CandidateReportController::class, 'store'])
+                ->name('reports.store');
+            Route::delete('/reports/{report}', [CandidateReportController::class, 'destroy'])
+                ->whereNumber('report')
+                ->name('reports.destroy');
+
+                //thông báo
+                Route::get('/notifications', [CandidateNotificationController::class, 'index'])
+                    ->name('notifications.index');
+                Route::get('/notifications/{notification}/open', [CandidateNotificationController::class, 'open'])
+                    ->whereNumber('notification')
+                    ->name('notifications.open');
+                Route::post('/notifications/{notification}/read', [CandidateNotificationController::class, 'markAsRead'])
+                    ->whereNumber('notification')
+                    ->name('notifications.read');
+                Route::post('/notifications/read-all', [CandidateNotificationController::class, 'markAllAsRead'])
+                    ->name('notifications.read-all');
+                Route::delete('/notifications/{notification}', [CandidateNotificationController::class, 'destroy'])
+                    ->whereNumber('notification')
+                    ->name('notifications.destroy');
         });
 
     // Đăng ký ứng viên
@@ -347,6 +374,21 @@ Route::middleware(['auth'])->group(function () {
                 //Hỗ trợ
                 Route::get('/support', [App\Http\Controllers\Employer\SupportController::class, 'index'])->name('support.index');
                 Route::post('/support', [App\Http\Controllers\Employer\SupportController::class, 'store'])->name('support.store');
+
+                //thông báo
+                Route::get('/notifications', [EmployerNotificationController::class, 'index'])
+                    ->name('notifications.index');
+                Route::get('/notifications/{notification}/open', [EmployerNotificationController::class, 'open'])
+                    ->whereNumber('notification')
+                    ->name('notifications.open');
+                Route::post('/notifications/{notification}/read', [EmployerNotificationController::class, 'markAsRead'])
+                    ->whereNumber('notification')
+                    ->name('notifications.read');
+                Route::post('/notifications/read-all', [EmployerNotificationController::class, 'markAllAsRead'])
+                    ->name('notifications.read-all');
+                Route::delete('/notifications/{notification}', [EmployerNotificationController::class, 'destroy'])
+                    ->whereNumber('notification')
+                    ->name('notifications.destroy');
             });
 
         

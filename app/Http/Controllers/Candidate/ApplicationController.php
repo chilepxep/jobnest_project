@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use App\Models\ApplicationStatusHistory;
+use App\Models\Notification;
 
 class ApplicationController extends Controller
 {
@@ -120,6 +121,9 @@ class ApplicationController extends Controller
             if (Schema::hasColumn('jobs', 'luot_ung_tuyen')) {
                 $job->increment('luot_ung_tuyen');
             }
+
+            // Gửi thông báo cho Nhà tuyển dụng sở hữu tin
+            $this->notifyEmployerNewApplication($job, $candidate, $application);
         });
 
         return redirect()
@@ -155,5 +159,33 @@ class ApplicationController extends Controller
             'statusMeta'    => self::STATUS_META,
             'currentStatus' => $status,
         ]);
+    }
+
+    /**
+     * Gửi thông báo cho tất cả tài khoản HR thuộc công ty khi có ứng viên mới nộp hồ sơ
+     */
+    private function notifyEmployerNewApplication(Job $job, Candidate $candidate, Application $application): void
+    {
+        $employerUserIds = $job->company?->employers()
+            ->pluck('user_id')
+            ->filter()
+            ->unique() ?? collect();
+
+        if ($employerUserIds->isEmpty()) {
+            return;
+        }
+
+        $candidateName = $candidate->ho_ten ?: 'Một ứng viên';
+        $link          = route('employer.applications.show', $application->id, false);
+
+        foreach ($employerUserIds as $empUserId) {
+            Notification::send(
+                userId: (int) $empUserId,
+                loai: 'ho_so_cap_nhat',
+                tieuDe: "Ứng viên mới: {$candidateName}",
+                noiDung: "{$candidateName} vừa nộp hồ sơ ứng tuyển vào vị trí \"{$job->tieu_de}\".",
+                lienKet: $link,
+            );
+        }
     }
 }
