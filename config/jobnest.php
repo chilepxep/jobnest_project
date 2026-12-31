@@ -12,4 +12,15 @@ return [
         'address'         => env('SUPPORT_ADDRESS', 'TP. Hồ Chí Minh, Việt Nam'),
         'zalo_url'        => env('SUPPORT_ZALO_URL', '#'),
     ],
+
+    'branches' => [
+        [
+            'label'   => env('BRANCH_HQ_LABEL', 'Trụ sở chính'),
+            'address' => env('BRANCH_HQ_ADDRESS', 'Tòa nhà Viettel Complex, Số 285 Cách Mạng Tháng 8, P. 12, Q. 10, TP. Hồ Chí Minh.'),
+        ],
+        [
+            'label'   => env('BRANCH_HN_LABEL', 'Chi nhánh Hà Nội'),
+            'address' => env('BRANCH_HN_ADDRESS', 'Tòa nhà Hapulico Center Building, Số 1 Nguyễn Huy Tưởng, Q. Thanh Xuân, Hà Nội.'),
+        ]
+    ],
 ];

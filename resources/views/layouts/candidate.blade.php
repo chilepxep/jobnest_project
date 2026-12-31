@@ -308,6 +308,148 @@
         background: var(--brand);
         color: #fff;
     }
+
+    /* ==================== FOOTER KIỂU PORTAL HIỆN ĐẠI ==================== */
+    .jn-footer {
+        background: #ffffff;
+        border-top: 1px solid #e5e7eb;
+        color: #475569;
+        font-size: 0.875rem;
+    }
+
+    .jn-footer-title {
+        font-size: 0.9rem;
+        font-weight: 700;
+        color: #0f172a;
+        margin-bottom: 0.75rem;
+    }
+
+    .jn-footer-links {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.45rem;
+    }
+
+    .jn-footer-links a {
+        color: #475569;
+        text-decoration: none;
+        transition: color 0.15s ease;
+    }
+
+    .jn-footer-links a:hover {
+        color: var(--brand);
+    }
+
+    .jn-trust-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 0.25rem 0.6rem;
+        border-radius: 6px;
+        font-size: 0.72rem;
+        font-weight: 600;
+        border: 1px solid #e2e8f0;
+        background: #f8fafc;
+        color: #334155;
+    }
+
+    .jn-store-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: #0f172a;
+        color: #ffffff !important;
+        border-radius: 8px;
+        padding: 0.42rem 0.8rem;
+        text-decoration: none;
+        line-height: 1.15;
+        transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+
+    .jn-store-btn:hover {
+        background: #1e293b;
+        transform: translateY(-1px);
+    }
+
+    .jn-social-btn {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: #475569;
+        color: #ffffff !important;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.05rem;
+        text-decoration: none;
+        transition: background-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .jn-social-btn:hover {
+        background: var(--brand);
+        transform: translateY(-2px);
+    }
+
+    .jn-qr-box {
+        width: 96px;
+        height: 96px;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 6px;
+        background: #ffffff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    /* 4 thẻ Hệ sinh thái HR Tech */
+    .jn-eco-card {
+        display: flex;
+        align-items: center;
+        gap: 0.85rem;
+        padding: 0.9rem 1rem;
+        border-radius: 12px;
+        color: #ffffff !important;
+        text-decoration: none;
+        height: 100%;
+        transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .jn-eco-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 22px rgba(15, 23, 42, 0.14);
+    }
+
+    .jn-eco-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.2);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        flex-shrink: 0;
+    }
+
+    .jn-eco-card.eco-emerald {
+        background: linear-gradient(135deg, #064e3b 0%, #059669 100%);
+    }
+
+    .jn-eco-card.eco-amber {
+        background: linear-gradient(135deg, #ea580c 0%, #f59e0b 100%);
+    }
+
+    .jn-eco-card.eco-blue {
+        background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
+    }
+
+    .jn-eco-card.eco-green {
+        background: linear-gradient(135deg, #15803d 0%, #22c55e 100%);
+    }
     </style>
     @stack('styles')
 </head>
@@ -327,11 +469,9 @@
         <nav class="navbar navbar-expand-lg navbar-pill">
             <a class="navbar-brand d-flex align-items-center gap-2 fw-bold fs-4 text-dark me-lg-3"
                 href="{{ route('candidate.home') }}">
-                <span class="d-inline-flex align-items-center justify-content-center rounded-3 text-white"
-                    style="width: 34px; height: 34px; background: var(--brand);">
-                    <i class="bx bx-briefcase-alt-2 fs-5"></i>
-                </span>
-                <span>Job<span class="text-brand">Nest</span></span>
+                <img src="{{ asset('images/logo_jobnest.png') }}" alt="JobNest" class="rounded-3 object-fit-contain"
+                    style="height: 34px; width: auto;">
+                <span>Vieclam<span class="text-brand">so1</span></span>
             </a>
 
             <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse"
@@ -562,66 +702,7 @@
     </main>
 
     {{-- Footer dùng chung config/jobnest.php --}}
-    <footer class="bg-surface border-top py-5 mt-5">
-        <div class="container">
-            <div class="row g-4">
-                <div class="col-lg-4">
-                    <div class="d-flex align-items-center gap-2 fw-bold fs-4 text-dark mb-2">
-                        <span class="d-inline-flex align-items-center justify-content-center rounded-3 text-white"
-                            style="width: 32px; height: 32px; background: var(--brand);">
-                            <i class="bx bx-briefcase-alt-2 fs-5"></i>
-                        </span>
-                        <span>Job<span class="text-brand">Nest</span></span>
-                    </div>
-                    <p class="small text-muted mb-2">
-                        Nền tảng tìm việc, tạo CV chuyên nghiệp và kết nối doanh nghiệp minh bạch.
-                    </p>
-                    <ul class="list-unstyled small text-muted mb-0">
-                        <li>Hotline: <strong class="text-dark">{{ config('jobnest.support.hotline') }}</strong></li>
-                        <li>Email: <strong class="text-dark">{{ config('jobnest.support.email') }}</strong></li>
-                        <li>Giờ hỗ trợ: {{ config('jobnest.support.working_hours') }}</li>
-                    </ul>
-                </div>
-
-                <div class="col-6 col-lg-2 offset-lg-2">
-                    <h6 class="fw-bold mb-3">Ứng viên</h6>
-                    <ul class="list-unstyled small d-flex flex-column gap-2 mb-0">
-                        <li><a href="{{ $navRoute('candidate.jobs.index') }}"
-                                class="text-muted text-decoration-none">Tìm việc làm</a></li>
-                        <li><a href="{{ $navRoute('candidate.companies.index') }}"
-                                class="text-muted text-decoration-none">Danh sách công ty</a></li>
-                        <li><a href="{{ $navRoute('candidate.cv-builder.templates') }}"
-                                class="text-muted text-decoration-none">Tạo CV theo mẫu</a></li>
-                    </ul>
-                </div>
-
-                <div class="col-6 col-lg-2">
-                    <h6 class="fw-bold mb-3">Quản lý</h6>
-                    <ul class="list-unstyled small d-flex flex-column gap-2 mb-0">
-                        <li><a href="{{ $navRoute('candidate.applications.index') }}"
-                                class="text-muted text-decoration-none">Việc đã ứng tuyển</a></li>
-                        <li><a href="{{ $navRoute('candidate.saved-jobs.index') }}"
-                                class="text-muted text-decoration-none">Việc đã lưu</a></li>
-                        <li><a href="{{ $navRoute('candidate.job-alerts.index') }}"
-                                class="text-muted text-decoration-none">Cảnh báo việc làm</a></li>
-                    </ul>
-                </div>
-
-                <div class="col-12 col-lg-2">
-                    <h6 class="fw-bold mb-3">Liên kết</h6>
-                    <ul class="list-unstyled small d-flex flex-column gap-2 mb-0">
-                        <li><a href="{{ route('home') }}" class="text-muted text-decoration-none">Cổng Nhà tuyển
-                                dụng</a></li>
-                        <li><a href="{{ $navRoute('candidate.reports.index') }}"
-                                class="text-muted text-decoration-none">Gửi báo cáo / Hỗ trợ</a></li>
-                    </ul>
-                </div>
-            </div>
-            <div class="border-top mt-4 pt-3 text-center small text-muted">
-                © {{ date('Y') }} {{ config('jobnest.brand_name', 'JobNest') }}. All rights reserved.
-            </div>
-        </div>
-    </footer>
+    @include('candidate.partials._footer')
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script>
