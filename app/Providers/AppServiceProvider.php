@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use App\Models\Notification;
+use Illuminate\Pagination\Paginator;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -23,6 +24,7 @@ class AppServiceProvider extends ServiceProvider
      */
 public function boot(): void
     {
+        Paginator::useBootstrapFive();
         $verticalMenuJson = file_get_contents(base_path('resources/menu/verticalMenu.json'));
         $verticalMenuData = json_decode($verticalMenuJson);
 

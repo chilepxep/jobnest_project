@@ -1,3 +1,6 @@
+@php
+$employerBrand = config('jobnest.employer_brand_name', 'Tuyendungso1');
+@endphp
 <!DOCTYPE html>
 <html lang="vi">
 
@@ -188,15 +191,142 @@
 
     /* 2. Hero */
     .hero-wrap {
-        background: linear-gradient(180deg, #ffffff 0%, #f3f4ff 100%);
-        padding: 4.5rem 0 0;
         position: relative;
+        margin-top: -82px;
+        /* Kéo nền ảnh lên sát mép trên để Pill Navbar nổi phía trên */
+        padding-top: 132px;
+        min-height: 620px;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-start;
         overflow: hidden;
+        background: linear-gradient(180deg, #f8f9ff 0%, #eef0ff 100%);
     }
 
+
+
+    .hero-bg-media {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center bottom;
+        z-index: 0;
+        pointer-events: none;
+    }
+
+    /* Lớp phủ mờ nhẹ ở nửa trên giúp chữ đè lên ảnh luôn rõ nét */
+    .hero-top-scrim {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        background: linear-gradient(180deg,
+                rgba(255, 255, 255, 0.88) 0%,
+                rgba(255, 255, 255, 0.62) 38%,
+                rgba(255, 255, 255, 0.06) 72%,
+                rgba(255, 255, 255, 0) 100%);
+        pointer-events: none;
+    }
+
+    .hero-overlay-content {
+        position: relative;
+        z-index: 2;
+        max-width: 760px;
+        margin: 0 auto;
+        padding-bottom: 18rem;
+        /* Chừa khoảng trống hiển thị đồ họa chính của ảnh nền bên dưới */
+    }
+
+    .hero-title-main {
+        font-size: clamp(1.75rem, 3.2vw, 2.55rem);
+        font-weight: 800;
+        line-height: 1.3;
+        color: #1e293b;
+        letter-spacing: -0.02em;
+        padding-top: 8px;
+    }
+
+    .hero-title-sub {
+        font-size: clamp(1.35rem, 2.5vw, 2rem);
+        font-weight: 800;
+        line-height: 1.3;
+        color: var(--brand);
+    }
+
+    .btn-hero-dark {
+        background-color: #1e293b;
+        border: 1.5px solid #1e293b;
+        color: #ffffff;
+        border-radius: 999px;
+        font-weight: 600;
+        padding: 0.7rem 1.6rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16);
+        transition: all 0.18s ease;
+    }
+
+    .btn-hero-dark:hover {
+        background-color: #0f172a;
+        border-color: #0f172a;
+        color: #ffffff;
+        transform: translateY(-2px);
+    }
+
+    .btn-hero-primary {
+        background-color: var(--brand);
+        border: 1.5px solid var(--brand);
+        color: #ffffff;
+        border-radius: 999px;
+        font-weight: 600;
+        padding: 0.7rem 1.75rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        box-shadow: 0 8px 20px rgba(105, 108, 255, 0.28);
+        transition: all 0.18s ease;
+    }
+
+    .btn-hero-primary:hover {
+        background-color: var(--brand-dark);
+        border-color: var(--brand-dark);
+        color: #ffffff;
+        transform: translateY(-2px);
+    }
+
+    /* Dải thống kê nền trắng tinh gọn giống mẫu */
     .hero-stat-bar {
-        background: linear-gradient(90deg, var(--brand-deep) 0%, var(--brand) 100%);
-        color: #fff;
+        background: #ffffff;
+        border-top: 1px solid #eceef1;
+        border-bottom: 1px solid #eceef1;
+        position: relative;
+        z-index: 2;
+    }
+
+    .hero-stat-value {
+        font-size: clamp(1.5rem, 2.4vw, 2.05rem);
+        font-weight: 800;
+        color: var(--brand);
+        line-height: 1.15;
+    }
+
+    .hero-stat-label {
+        font-size: 0.85rem;
+        color: #64748b;
+        margin-top: 0.25rem;
+    }
+
+    @media (max-width: 991.98px) {
+        .hero-wrap {
+            min-height: 460px;
+            padding-top: 112px;
+        }
+
+        .hero-overlay-content {
+            padding-bottom: 10rem;
+        }
     }
 
     /* 3. Feature cards */
@@ -226,23 +356,254 @@
         font-size: 0.95rem;
     }
 
-    /* 4. Pricing cards */
+    /* ==================== 4. PRICING SECTION HIỆN ĐẠI ==================== */
+    .pricing-section {
+        background:
+            radial-gradient(circle at 12% 10%, rgba(16, 185, 129, 0.06), transparent 36%),
+            radial-gradient(circle at 88% 90%, rgba(105, 108, 255, 0.07), transparent 38%),
+            #f8fafc;
+    }
+
+    /* Thanh lọc gói dạng segmented pill */
+    .pricing-filter-bar {
+        display: inline-flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 6px;
+        padding: 6px;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 999px;
+        box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04);
+    }
+
+    #packageFilterBtns button {
+        border: none !important;
+        border-radius: 999px !important;
+        padding: 0.48rem 1.15rem !important;
+        font-weight: 600;
+        font-size: 0.86rem;
+        color: #475569;
+        background: transparent;
+        transition: all 0.2s ease;
+    }
+
+    #packageFilterBtns button:hover {
+        color: #0f172a;
+        background: #f1f5f9;
+    }
+
+    #packageFilterBtns button.active,
+    #packageFilterBtns button.btn-brand {
+        background: #1e293b !important;
+        color: #ffffff !important;
+        box-shadow: 0 6px 16px rgba(15, 23, 42, 0.18);
+    }
+
+    /* Thẻ gói tiêu chuẩn */
     .pricing-card {
-        border: 1px solid #eceef1;
-        border-radius: 1rem;
-        transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
-        background: #fff;
+        position: relative;
+        border: 1px solid #e2e8f0;
+        border-radius: 1.35rem;
+        background: #ffffff;
+        padding: 2rem 1.75rem 1.75rem;
+        box-shadow: 0 10px 28px rgba(15, 23, 42, 0.04);
+        transition: transform 0.24s ease, box-shadow 0.24s ease, border-color 0.24s ease;
+        overflow: hidden;
+    }
+
+    .pricing-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: linear-gradient(90deg, var(--brand) 0%, #10b981 100%);
+        opacity: 0.75;
     }
 
     .pricing-card:hover {
-        transform: translateY(-4px);
-        box-shadow: 0 14px 32px rgba(67, 89, 113, 0.1);
-        border-color: var(--brand-border);
+        transform: translateY(-6px);
+        box-shadow: 0 20px 42px rgba(15, 23, 42, 0.1);
+        border-color: rgba(105, 108, 255, 0.35);
     }
 
+    .pricing-type-pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.32rem 0.85rem;
+        border-radius: 999px;
+        font-size: 0.76rem;
+        font-weight: 700;
+        background: rgba(105, 108, 255, 0.1);
+        color: var(--brand);
+        letter-spacing: 0.2px;
+    }
+
+    .pricing-price-box {
+        background: #f8fafc;
+        border: 1px solid #edf2f7;
+        border-radius: 1rem;
+        padding: 1rem 1.1rem;
+        margin: 1.25rem 0 1.4rem;
+    }
+
+    .pricing-amount {
+        font-size: 2rem;
+        font-weight: 800;
+        color: #0f172a;
+        line-height: 1.1;
+        letter-spacing: -0.02em;
+    }
+
+    .pricing-currency {
+        font-size: 1rem;
+        font-weight: 700;
+        color: #64748b;
+        margin-left: 2px;
+    }
+
+    .pricing-duration {
+        font-size: 0.82rem;
+        color: #64748b;
+        font-weight: 500;
+    }
+
+    .pricing-feature-list {
+        list-style: none;
+        padding: 0;
+        margin: 0 0 1.75rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+
+    .pricing-feature-list li {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.65rem;
+        font-size: 0.875rem;
+        color: #334155;
+        line-height: 1.45;
+    }
+
+    .pricing-check {
+        width: 21px;
+        height: 21px;
+        border-radius: 50%;
+        background: rgba(16, 185, 129, 0.14);
+        color: #059669;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.9rem;
+        flex-shrink: 0;
+        margin-top: 1px;
+    }
+
+    .btn-pricing-std {
+        background: #f8fafc;
+        border: 1.5px solid #cbd5e1;
+        color: #0f172a;
+        border-radius: 999px;
+        font-weight: 700;
+        font-size: 0.9rem;
+        padding: 0.72rem 1.25rem;
+        transition: all 0.2s ease;
+    }
+
+    .btn-pricing-std:hover {
+        background: #1e293b;
+        border-color: #1e293b;
+        color: #ffffff;
+    }
+
+    /* Thẻ gói Phổ biến (Featured - Dark Slate nổi bật) */
     .pricing-card.featured {
-        border: 2px solid var(--brand);
-        box-shadow: 0 14px 34px rgba(105, 108, 255, 0.16);
+        background:
+            radial-gradient(circle at 100% 0%, rgba(16, 185, 129, 0.22), transparent 46%),
+            radial-gradient(circle at 0% 100%, rgba(105, 108, 255, 0.24), transparent 48%),
+            linear-gradient(155deg, #0f172a 0%, #1e293b 100%);
+        border: 1.5px solid rgba(52, 211, 153, 0.45);
+        color: #ffffff;
+        box-shadow: 0 24px 52px rgba(15, 23, 42, 0.24);
+    }
+
+    .pricing-card.featured::before {
+        height: 5px;
+        background: linear-gradient(90deg, #10b981 0%, #34d399 50%, #696cff 100%);
+        opacity: 1;
+    }
+
+    @media (min-width: 992px) {
+        .pricing-card.featured {
+            transform: translateY(-8px);
+        }
+
+        .pricing-card.featured:hover {
+            transform: translateY(-13px);
+        }
+    }
+
+    .pricing-card.featured .pricing-type-pill {
+        background: rgba(255, 255, 255, 0.12);
+        color: #e2e8f0;
+    }
+
+    .pricing-popular-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 0.3rem 0.8rem;
+        border-radius: 999px;
+        font-size: 0.74rem;
+        font-weight: 700;
+        background: linear-gradient(90deg, #10b981 0%, #34d399 100%);
+        color: #052e16;
+        box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35);
+    }
+
+    .pricing-card.featured .pricing-price-box {
+        background: rgba(255, 255, 255, 0.06);
+        border-color: rgba(255, 255, 255, 0.12);
+    }
+
+    .pricing-card.featured .pricing-amount {
+        color: #ffffff;
+    }
+
+    .pricing-card.featured .pricing-currency,
+    .pricing-card.featured .pricing-duration {
+        color: #94a3b8;
+    }
+
+    .pricing-card.featured .pricing-feature-list li {
+        color: #e2e8f0;
+    }
+
+    .pricing-card.featured .pricing-check {
+        background: rgba(16, 185, 129, 0.22);
+        color: #34d399;
+    }
+
+    .btn-pricing-featured {
+        background: linear-gradient(90deg, #059669 0%, #10b981 100%);
+        border: none;
+        color: #ffffff;
+        border-radius: 999px;
+        font-weight: 700;
+        font-size: 0.92rem;
+        padding: 0.76rem 1.25rem;
+        box-shadow: 0 10px 24px rgba(16, 185, 129, 0.32);
+        transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    }
+
+    .btn-pricing-featured:hover {
+        color: #ffffff;
+        filter: brightness(1.06);
+        transform: translateY(-1px);
+        box-shadow: 0 14px 28px rgba(16, 185, 129, 0.42);
     }
 
     /* 5. Support CTA banner */
@@ -325,7 +686,7 @@
         left: 0;
         box-sizing: border-box;
         border-radius: 50%;
-        border: 1.5px solid rgba(105, 108, 255, 0.38);
+        border: 1.5px solid #cbd5e1;
         pointer-events: none;
         clip-path: inset(0 0 0 50%);
         -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 18%, #000 82%, transparent 100%);
@@ -350,20 +711,24 @@
         width: 48px;
         height: 48px;
         border-radius: 50%;
-        background: var(--brand);
-        color: #fff;
+        background: #ffffff;
+        color: #475569;
+        border: 1.5px solid #cbd5e1;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         font-size: 1.35rem;
         flex-shrink: 0;
-        box-shadow: 0 0 0 6px #fff, 0 8px 20px rgba(105, 108, 255, 0.28);
-        transition: transform 0.25s ease, box-shadow 0.25s ease;
+        box-shadow: 0 0 0 6px #fff, 0 6px 16px rgba(15, 23, 42, 0.08);
+        transition: transform 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
     }
 
     .orbit-item.is-focus .orbit-icon {
-        transform: scale(1.1);
-        box-shadow: 0 0 0 6px #fff, 0 10px 26px rgba(105, 108, 255, 0.45);
+        background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+        color: #ffffff;
+        border-color: transparent;
+        transform: scale(1.12);
+        box-shadow: 0 0 0 6px #fff, 0 10px 26px rgba(16, 185, 129, 0.35);
     }
 
     /* ==================== RESPONSIVE MOBILE & TABLET ==================== */
@@ -417,6 +782,242 @@
             pointer-events: auto !important;
             margin-bottom: 1.5rem;
         }
+
+
+    }
+
+    /* ==================== MẠNG LƯỚI TRƯỜNG ĐẠI HỌC ĐỐI TÁC ==================== */
+    .uni-network-section {
+        background: #ffffff;
+    }
+
+    /* Dải logo trường hình tròn */
+    .uni-logo-circle {
+        width: 108px;
+        height: 108px;
+        border-radius: 50%;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 8px 22px rgba(15, 23, 42, 0.05);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        padding: 0.65rem;
+        transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .uni-logo-circle:hover {
+        transform: translateY(-4px);
+        border-color: var(--brand);
+        box-shadow: 0 12px 26px rgba(105, 108, 255, 0.14);
+    }
+
+    .uni-logo-circle img {
+        width: 44px;
+        height: 44px;
+        object-fit: contain;
+    }
+
+    .uni-logo-fallback {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%);
+        color: #1e293b;
+        font-weight: 800;
+        font-size: 0.72rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        letter-spacing: 0.3px;
+    }
+
+    .uni-logo-code {
+        font-size: 0.72rem;
+        font-weight: 700;
+        color: #334155;
+        letter-spacing: 0.3px;
+    }
+
+    /* Khung bo góc lớn phối chuyển sắc cân bằng: Xanh ngọc -> Tím nhẹ -> Slate */
+    .uni-showcase-shell {
+        background:
+            radial-gradient(circle at 0% 0%, rgba(16, 185, 129, 0.22), transparent 52%),
+            radial-gradient(circle at 100% 100%, rgba(105, 108, 255, 0.2), transparent 50%),
+            linear-gradient(135deg, #e6f9f1 0%, #eef2ff 52%, #e2e8f0 100%);
+        border: 1px solid rgba(15, 23, 42, 0.08);
+        border-radius: 1.5rem;
+        padding: 1.5rem;
+    }
+
+    /* Card trắng 3 ô bên trái */
+    .uni-feature-board {
+        background: #ffffff;
+        border-radius: 1.15rem;
+        overflow: hidden;
+        box-shadow: 0 12px 30px rgba(15, 23, 42, 0.06);
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .uni-feature-cell {
+        padding: 1.5rem;
+    }
+
+    .uni-cell-border-end {
+        border-right: 1px solid #edf2f7;
+    }
+
+    .uni-cell-border-top {
+        border-top: 1px solid #edf2f7;
+    }
+
+    @media (max-width: 767.98px) {
+        .uni-cell-border-end {
+            border-right: none;
+            border-bottom: 1px solid #edf2f7;
+        }
+    }
+
+    .uni-icon-badge {
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+        margin-bottom: 0.85rem;
+    }
+
+    /* 3 màu chủ đạo phân bổ đều cho 3 ô nội dung */
+    .uni-icon-emerald {
+        background: rgba(16, 185, 129, 0.14);
+        color: #059669;
+    }
+
+    .uni-icon-brand {
+        background: rgba(105, 108, 255, 0.14);
+        color: var(--brand);
+    }
+
+    .uni-icon-slate {
+        background: rgba(30, 41, 59, 0.1);
+        color: #1e293b;
+    }
+
+    .uni-feature-title {
+        font-size: 0.95rem;
+        font-weight: 800;
+        color: #1e293b;
+        text-transform: uppercase;
+        letter-spacing: 0.2px;
+        line-height: 1.4;
+        margin-bottom: 0.65rem;
+    }
+
+    /* Slider ảnh sự kiện bên phải */
+    .uni-event-carousel {
+        border-radius: 1.15rem;
+        overflow: hidden;
+        height: 100%;
+        min-height: 390px;
+        background: #1e293b;
+        box-shadow: 0 14px 32px rgba(15, 23, 42, 0.16);
+    }
+
+    .uni-event-carousel .carousel-inner,
+    .uni-event-carousel .carousel-item {
+        height: 100%;
+        min-height: 390px;
+    }
+
+    .uni-event-img {
+        width: 100%;
+        height: 100%;
+        min-height: 390px;
+        object-fit: cover;
+        display: block;
+    }
+
+    /* Fallback khi chưa bỏ ảnh sự kiện vào thư mục */
+    .uni-event-fallback {
+        width: 100%;
+        height: 100%;
+        min-height: 390px;
+        padding: 2rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        color: #ffffff;
+        position: relative;
+    }
+
+    .uni-event-fallback.ev-1 {
+        background: linear-gradient(145deg, #1e293b 0%, #0f766e 55%, #10b981 100%);
+    }
+
+    .uni-event-fallback.ev-2 {
+        background: linear-gradient(145deg, #0f172a 0%, #4338ca 55%, #696cff 100%);
+    }
+
+    .uni-event-fallback.ev-3 {
+        background: linear-gradient(145deg, #0f172a 0%, #334155 55%, #059669 100%);
+    }
+
+    .uni-event-fallback.ev-4 {
+        background: linear-gradient(145deg, #1e1b4b 0%, #1e293b 55%, #696cff 100%);
+    }
+
+    .uni-event-caption-bar {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        padding: 2.2rem 1.25rem 2.4rem;
+        background: linear-gradient(180deg, transparent 0%, rgba(15, 23, 42, 0.82) 100%);
+        color: #ffffff;
+    }
+
+    .uni-carousel-arrow {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.92);
+        color: #1e293b;
+        top: 50%;
+        transform: translateY(-50%);
+        opacity: 0.9;
+        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.2);
+    }
+
+    .uni-carousel-arrow:hover {
+        opacity: 1;
+        background: #10b981;
+        color: #ffffff;
+    }
+
+    .uni-event-carousel .carousel-indicators {
+        margin-bottom: 0.85rem;
+    }
+
+    .uni-event-carousel .carousel-indicators [data-bs-target] {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background-color: rgba(255, 255, 255, 0.55);
+        border: none;
+        margin: 0 4px;
+        transition: width 0.2s ease, background-color 0.2s ease;
+    }
+
+    .uni-event-carousel .carousel-indicators .active {
+        width: 22px;
+        border-radius: 99px;
+        background-color: #10b981;
     }
     </style>
 </head>
@@ -448,11 +1049,9 @@
             {{-- Logo --}}
             <a class="navbar-brand d-flex align-items-center gap-2 fw-bold fs-4 text-dark me-lg-4"
                 href="{{ route('home') }}">
-                <span class="d-inline-flex align-items-center justify-content-center rounded-3 text-white"
-                    style="width: 34px; height: 34px; background: var(--brand);">
-                    <i class="bx bx-briefcase-alt-2 fs-5"></i>
-                </span>
-                <span>Job<span class="text-brand">Nest</span></span>
+                <img src="{{ asset('images/logo_jobnest.png') }}" alt="{{ $employerBrand ?? 'Tuyendungso1' }}"
+                    class="rounded-3 object-fit-contain" style="height: 34px; width: auto;">
+                <span>Tuyendung<span class="text-brand">so1</span></span>
             </a>
 
             <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse"
@@ -505,99 +1104,76 @@
     </div>
 
     {{-- ==================== 2. HERO SECTION ==================== --}}
+    @php
+    $employerHeroImg = collect(['hero-banner.jpg', 'hero-banner.png', 'hero-banner.webp'])
+    ->map(fn ($file) => file_exists(public_path('images/employer/' . $file)) ? asset('images/employer/' . $file) : null)
+    ->filter()
+    ->first();
+    @endphp
+
     <header class="hero-wrap">
-        <div class="container text-center pb-5">
-            <span class="badge rounded-pill px-3 py-2 mb-3 fw-semibold bg-brand-soft text-brand">
-                <i class="bx bx-check-shield me-1"></i>Nền tảng tuyển dụng dành cho Doanh nghiệp
-            </span>
+        {{-- Tấm ảnh banner lớn làm nền --}}
+        @if ($employerHeroImg)
+        <img src="{{ $employerHeroImg }}" alt="JobNest Tuyển dụng Doanh nghiệp" class="hero-bg-media">
+        <div class="hero-top-scrim"></div>
+        @endif
 
-            <h1 class="display-5 fw-bold mx-auto mb-3" style="max-width: 780px; line-height: 1.25;">
-                Đăng tin tuyển dụng miễn phí,<br>
-                tìm kiếm <span class="text-brand">ứng viên chất lượng</span> nhanh chóng
-            </h1>
-
-            <p class="text-secondary mx-auto mb-4" style="max-width: 620px; font-size: 1.05rem;">
-                Tối ưu quy trình tuyển dụng từ khâu đăng tin, đẩy tin lên top đến chủ động lọc và mở khóa hồ sơ ứng viên
-                phù hợp nhất với doanh nghiệp của bạn.
-            </p>
-
-            <div class="d-flex flex-wrap justify-content-center gap-3 mb-5">
-                <a href="{{ $dashboardUrl }}" class="btn btn-brand btn-lg px-4 shadow-sm">
-                    Đăng tin ngay <i class="bx bx-right-arrow-alt ms-1"></i>
-                </a>
-                <a href="#pricing" class="btn btn-brand-outline btn-lg px-4">
-                    Xem bảng giá gói
-                </a>
-            </div>
-
-            {{-- Khung minh họa trung tâm (phong cách sạch, tối giản như ảnh mẫu) --}}
-            <div class="mx-auto bg-white rounded-4 shadow-sm border p-3 p-md-4 text-start" style="max-width: 820px;">
-                <div class="row g-3 align-items-center">
-                    <div class="col-md-4">
-                        <div class="p-3 rounded-3 bg-surface border h-100">
-                            <div class="d-flex align-items-center gap-2 mb-1">
-                                <i class="bx bx-edit text-brand fs-4"></i>
-                                <span class="fw-bold small">Đăng tin chuẩn SEO</span>
-                            </div>
-                            <div class="small text-muted">Tiếp cận đúng ứng viên theo ngành nghề & khu vực.</div>
-                        </div>
-                    </div>
-                    <div class="col-md-4">
-                        <div class="p-3 rounded-3 bg-surface border h-100">
-                            <div class="d-flex align-items-center gap-2 mb-1">
-                                <i class="bx bx-search-alt text-brand fs-4"></i>
-                                <span class="fw-bold small">Săn CV chủ động</span>
-                            </div>
-                            <div class="small text-muted">Lọc kỹ năng, kinh nghiệm và mở khóa liên hệ tức thì.</div>
-                        </div>
-                    </div>
-                    <div class="col-md-4">
-                        <div class="p-3 rounded-3 bg-surface border h-100">
-                            <div class="d-flex align-items-center gap-2 mb-1">
-                                <i class="bx bx-trending-up text-brand fs-4"></i>
-                                <span class="fw-bold small">Đẩy tin Top Job</span>
-                            </div>
-                            <div class="small text-muted">Tăng mạnh lượt xem và hồ sơ ứng tuyển chất lượng.</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        {{-- Dải thống kê xanh đậm dưới Hero --}}
-        <div class="hero-stat-bar py-3">
-            <div class="container">
-                <div class="row text-center g-3">
-                    <div class="col-4">
-                        <div class="fs-4 fw-bold">{{ number_format($stats['candidates']) }}+</div>
-                        <div class="small opacity-75">Hồ sơ ứng viên</div>
-                    </div>
-                    <div class="col-4 border-start border-end border-white border-opacity-25">
-                        <div class="fs-4 fw-bold">{{ number_format($stats['jobs']) }}+</div>
-                        <div class="small opacity-75">Tin tuyển dụng</div>
-                    </div>
-                    <div class="col-4">
-                        <div class="fs-4 fw-bold">{{ number_format($stats['companies']) }}+</div>
-                        <div class="small opacity-75">Doanh nghiệp tham gia</div>
-                    </div>
+        {{-- Nội dung tinh gọn đè lên trên ảnh --}}
+        <div class="container text-center">
+            <div class="hero-overlay-content">
+                <h2 class="hero-title-main mb-1">
+                    Tuyển dụng Ứng viên phù hợp cùng <span class="text-brand">{{ $employerBrand }}</span>
+                    <i class="bx bxs-sparkles text-brand fs-4 align-top"></i>
+                </h2>
+                <div class="d-flex flex-wrap justify-content-center gap-3 p-2">
+                    <a href="#support" class="btn btn-hero-dark">
+                        <i class="bx bx-headphone fs-5"></i>
+                        <span>Tư vấn tuyển dụng</span>
+                    </a>
+                    <a href="{{ $dashboardUrl }}" class="btn btn-hero-primary">
+                        <span>Đăng tin ngay</span>
+                        <i class="bx bx-right-arrow-alt fs-5"></i>
+                    </a>
                 </div>
             </div>
         </div>
     </header>
 
+    {{-- Dải thống kê nền trắng sạch ngay dưới ảnh Hero --}}
+    <div class="hero-stat-bar py-4">
+        <div class="container">
+            <div class="row text-center g-3 justify-content-center">
+                <div class="col-4">
+                    <div class="hero-stat-value">{{ number_format($stats['candidates']) }}+</div>
+                    <div class="hero-stat-label">Ứng viên tiềm năng</div>
+                </div>
+                <div class="col-4 border-start border-end">
+                    <div class="hero-stat-value">{{ number_format($stats['jobs']) }}+</div>
+                    <div class="hero-stat-label">Tin tuyển dụng đang mở</div>
+                </div>
+                <div class="col-4">
+                    <div class="hero-stat-value">{{ number_format($stats['companies']) }}+</div>
+                    <div class="hero-stat-label">Nhà tuyển dụng tin dùng</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
 
     {{-- ==================== 3. HIỆU QUẢ HƠN CÙNG JOBNEST (STICKY ORBIT SCROLL) ==================== --}}
-    <section class="bg-white" id="effectiveness">
+    <section class="bg-white pt-5" id="effectiveness">
         <div class="orbit-scroll-track" id="orbitScrollTrack">
             <div class="orbit-sticky-box">
                 <div class="container">
-                    <div class="text-center mx-auto mb-3" style="max-width: 640px;">
+                    <div class="text-center mx-auto mb-2" style="max-width: 640px;">
                         <h2 class="fw-bold mb-2">
-                            Tuyển dụng hiệu quả hơn cùng <span class="text-brand">JobNest</span>
+                            <span class="text-brand">{{ $employerBrand }} </span> thu hút hàng triệu ứng viên như thế
+                            nào?
                         </h2>
                         <p class="text-muted mb-0">
-                            Mọi công cụ cần thiết giúp phòng nhân sự rút ngắn thời gian tìm người và kiểm soát ngân sách
-                            rõ ràng.
+                            Hơn 11 triệu ứng viên lựa chọn {{ $employerBrand }} để tìm việc, phát triển nghề nghiệp và
+                            khám phá cơ hội
+                            mới mỗi ngày.
                         </p>
                     </div>
 
@@ -686,120 +1262,194 @@
         </div>
     </section>
 
-    {{-- ==================== 4. GIỚI THIỆU DỊCH VỤ (XEN KẼ 2 CỘT) ==================== --}}
-    <section id="services" class="py-5 bg-surface">
+
+    {{-- ==================== MẠNG LƯỚI TRƯỜNG ĐẠI HỌC ĐỐI TÁC ==================== --}}
+    @php
+    $uniImg = fn (string $file) => file_exists(public_path('images/employer/university/' . $file))
+    ? asset('images/employer/university/' . $file)
+    : null;
+
+    $partnerUniversities = [
+    ['code' => 'FTU', 'name' => 'ĐH Ngoại thương', 'file' => 'ftu.png'],
+    ['code' => 'NEU', 'name' => 'ĐH Kinh tế Quốc dân', 'file' => 'neu.png'],
+    ['code' => 'TMU', 'name' => 'ĐH Thương mại', 'file' => 'tmu.png'],
+    ['code' => 'HUST', 'name' => 'ĐH Bách khoa Hà Nội', 'file' => 'hust.png'],
+    ['code' => 'VNU', 'name' => 'ĐHQG Hà Nội', 'file' => 'vnu.png'],
+    ['code' => 'VNUHCM', 'name' => 'ĐHQG TP. Hồ Chí Minh', 'file' => 'vnuhcm.png'],
+    ['code' => 'UEH', 'name' => 'ĐH Kinh tế TP.HCM', 'file' => 'ueh.png'],
+    ];
+
+    $uniEvents = [
+    [
+    'img' => $uniImg('event-1.png'),
+    'class' => 'ev-1',
+    'tag' => 'Job Fair 2026',
+    'title' => 'Ngày hội việc làm & Kết nối Doanh nghiệp – Sinh viên',
+    'desc' => 'Quy tụ hơn 50 doanh nghiệp đối tác và hàng nghìn sinh viên năm cuối tham gia phỏng vấn trực tiếp.',
+    ],
+    [
+    'img' => $uniImg('event-2.png'),
+    'class' => 'ev-2',
+    'tag' => 'Workshop CV',
+    'title' => 'Chuỗi Workshop hướng nghiệp & Sửa CV 1-1 chuẩn HR',
+    'desc' => 'Chuyên gia tuyển dụng đồng hành tư vấn kỹ năng viết CV và phỏng vấn thực chiến theo từng chuyên ngành.',
+    ],
+    [
+    'img' => $uniImg('event-3.png'),
+    'class' => 'ev-3',
+    'tag' => 'Company Tour',
+    'title' => 'Chương trình tham quan & trải nghiệm môi trường doanh nghiệp',
+    'desc' => 'Giúp sinh viên tiếp cận quy trình làm việc thực tế và mở rộng cơ hội thực tập có lương.',
+    ],
+    ];
+    @endphp
+
+    <section id="university-network" class="uni-network-section py-5">
         <div class="container py-2">
-            <div class="text-center mx-auto mb-5" style="max-width: 650px;">
-                <span class="text-uppercase fw-bold small text-brand">Giới thiệu dịch vụ</span>
-                <h2 class="fw-bold mt-1 mb-2">Bộ công cụ tuyển dụng toàn diện</h2>
-                <p class="text-muted mb-0">Thiết kế riêng cho quy trình tuyển dụng thực tế của doanh nghiệp từ nhỏ đến
-                    lớn.</p>
+            {{-- Tiêu đề & Mô tả --}}
+            <div class="text-center mx-auto mb-4" style="max-width: 780px;">
+                <span class="badge rounded-pill px-3 py-2 mb-2 fw-semibold"
+                    style="background: rgba(16, 185, 129, 0.12); color: #059669;">
+                    <i class="bx bxs-graduation me-1"></i>Hệ sinh thái đối tác giáo dục
+                </span>
+                <h2 class="fw-bold mb-2" style="color: #1e293b;">
+                    <span class="text-brand">{{ $employerBrand }}</span> University – Mạng lưới trường đại học đối tác
+                </h2>
+                <p class="text-muted mb-0" style="line-height: 1.65;">
+                    {{ $employerBrand }} đồng hành tổ chức hàng trăm sự kiện, ngày hội việc làm và hội thảo hướng nghiệp
+                    tại các trường Đại học, Cao đẳng trên toàn quốc — giúp doanh nghiệp tiếp cận sớm nguồn nhân lực trẻ
+                    chất lượng cao.
+                </p>
             </div>
 
-            <div class="d-grid gap-4">
-                {{-- Dịch vụ 1: Đăng tin & Đẩy tin --}}
-                <div class="feature-box p-4 p-lg-5">
-                    <div class="row align-items-center g-4">
-                        <div class="col-lg-6">
-                            <span class="badge bg-brand-soft text-brand fw-semibold mb-2 px-3 py-2">01 · Đăng tin & Hiển
-                                thị nổi bật</span>
-                            <h4 class="fw-bold mb-3">Đăng tin tuyển dụng & Đẩy tin ưu tiên</h4>
-                            <p class="text-muted small mb-3">
-                                Tạo tin tuyển dụng chuyên nghiệp, gắn nhãn tin HOT và sử dụng lượt đẩy tin ưu tiên để
-                                tin đăng luôn xuất hiện ở vị trí thu hút nhất với ứng viên.
-                            </p>
-                            <ul class="list-unstyled small d-grid gap-2 mb-4">
-                                <li class="d-flex align-items-center gap-2">
-                                    <span class="check-circle"><i class="bx bx-check"></i></span>
-                                    Quy trình đăng tin nhanh, phân loại rõ theo ngành nghề & địa điểm
-                                </li>
-                                <li class="d-flex align-items-center gap-2">
-                                    <span class="check-circle"><i class="bx bx-check"></i></span>
-                                    Đẩy tin lên đầu danh sách tìm kiếm khi cần tuyển gấp
-                                </li>
-                                <li class="d-flex align-items-center gap-2">
-                                    <span class="check-circle"><i class="bx bx-check"></i></span>
-                                    Gắn nhãn HOT nổi bật giúp tăng tỷ lệ nhấp và nộp hồ sơ
-                                </li>
-                            </ul>
-                            <a href="#pricing" class="btn btn-brand btn-sm px-4 py-2">Xem gói đăng tin</a>
-                        </div>
-                        <div class="col-lg-6">
-                            <div class="mockup-panel">
-                                <div class="bg-white rounded-3 p-3 shadow-sm">
-                                    <div class="d-flex justify-content-between align-items-center mb-2">
-                                        <span class="badge bg-danger">HOT</span>
-                                        <span class="badge bg-brand-soft text-brand">Ưu tiên hiển thị</span>
-                                    </div>
-                                    <div class="fw-bold mb-1">Senior Laravel / Backend Developer</div>
-                                    <div class="small text-muted mb-3">TP. Hồ Chí Minh · 20 – 35 triệu · Full-time</div>
-                                    <div
-                                        class="d-flex justify-content-between align-items-center pt-2 border-top small">
-                                        <span class="text-brand fw-semibold"><i class="bx bx-user-check me-1"></i>24 hồ
-                                            sơ ứng tuyển</span>
-                                        <span class="text-muted">Đang hiển thị</span>
-                                    </div>
+            {{-- Dải logo trường đại học hình tròn --}}
+            <div class="d-flex flex-wrap justify-content-center gap-3 gap-lg-4 mb-5">
+                @foreach ($partnerUniversities as $uni)
+                @php $logoSrc = $uniImg($uni['file']); @endphp
+                <div class="uni-logo-circle" title="{{ $uni['name'] }}">
+                    @if ($logoSrc)
+                    <img src="{{ $logoSrc }}" alt="{{ $uni['name'] }}">
+                    @else
+                    <span class="uni-logo-fallback">{{ $uni['code'] }}</span>
+                    @endif
+                    <span class="uni-logo-code">{{ $uni['code'] }}</span>
+                </div>
+                @endforeach
+            </div>
+
+            {{-- Khung nội dung lớn 2 cột: 3 ô thông tin (trái) + Slider ảnh sự kiện (phải) --}}
+            <div class="uni-showcase-shell">
+                <div class="row g-4 align-items-stretch">
+                    {{-- Cột trái: 3 ô nội dung trong card trắng --}}
+                    <div class="col-lg-6">
+                        <div class="uni-feature-board">
+                            {{-- Hàng trên: 2 ô chia đôi --}}
+                            <div class="row g-0 flex-grow-1">
+                                <div class="col-md-6 uni-feature-cell uni-cell-border-end">
+                                    <span class="uni-icon-badge uni-icon-emerald">
+                                        <i class="bx bx-globe"></i>
+                                    </span>
+                                    <h3 class="uni-feature-title">
+                                        Cổng việc làm mang thương hiệu nhà trường
+                                    </h3>
+                                    <p class="small text-muted mb-2">
+                                        Xây dựng cổng việc làm dành riêng cho sinh viên trường, kết nối trực tiếp tin
+                                        tuyển dụng từ doanh nghiệp.
+                                    </p>
+                                    <p class="small text-muted mb-0">
+                                        Cung cấp bộ công cụ nghề nghiệp tùy chỉnh theo đặc thù từng khoa và ngành đào
+                                        tạo.
+                                    </p>
                                 </div>
+
+                                <div class="col-md-6 uni-feature-cell">
+                                    <span class="uni-icon-badge uni-icon-brand">
+                                        <i class="bx bx-network-chart"></i>
+                                    </span>
+                                    <h3 class="uni-feature-title">
+                                        Các hoạt động kết nối nghề nghiệp
+                                    </h3>
+                                    <p class="small text-muted mb-2">
+                                        Đồng tổ chức Ngày hội việc làm (Job Fair / Internship Fair) quy mô lớn ngay tại
+                                        khuôn viên trường.
+                                    </p>
+                                    <p class="small text-muted mb-0">
+                                        Tổ chức các chương trình tham quan (Company Tour), trải nghiệm môi trường làm
+                                        việc thực tế tại doanh nghiệp.
+                                    </p>
+                                </div>
+                            </div>
+
+                            {{-- Hàng dưới: 1 ô trải ngang --}}
+                            <div class="uni-feature-cell uni-cell-border-top">
+                                <span class="uni-icon-badge uni-icon-slate">
+                                    <i class="bx bx-chalkboard"></i>
+                                </span>
+                                <h3 class="uni-feature-title">
+                                    Các hoạt động đào tạo và hỗ trợ sinh viên
+                                </h3>
+                                <p class="small text-muted mb-2">
+                                    Workshop đào tạo chuyên sâu về thị trường lao động, quy trình tuyển dụng và các kỹ
+                                    năng cần thiết trong bối cảnh mới.
+                                </p>
+                                <p class="small text-muted mb-0">
+                                    Các hoạt động hướng nghiệp, tư vấn trực tiếp cùng HR doanh nghiệp: Sửa CV 1-1, Phỏng
+                                    vấn thử (Mock Interview).
+                                </p>
                             </div>
                         </div>
                     </div>
-                </div>
 
-                {{-- Dịch vụ 2: Tìm kiếm & Mở khóa CV --}}
-                <div class="feature-box p-4 p-lg-5">
-                    <div class="row align-items-center g-4 flex-lg-row-reverse">
-                        <div class="col-lg-6">
-                            <span class="badge bg-brand-soft text-brand fw-semibold mb-2 px-3 py-2">02 · Săn nhân tài
-                                chủ động</span>
-                            <h4 class="fw-bold mb-3">Tìm kiếm ứng viên & Mở khóa CV linh hoạt</h4>
-                            <p class="text-muted small mb-3">
-                                Không cần chờ ứng viên nộp đơn. Chủ động tìm kiếm trong kho hồ sơ, xem trước năng lực
-                                chuyên môn và chỉ dùng lượt mở khóa cho ứng viên phù hợp.
-                            </p>
-                            <ul class="list-unstyled small d-grid gap-2 mb-4">
-                                <li class="d-flex align-items-center gap-2">
-                                    <span class="check-circle"><i class="bx bx-check"></i></span>
-                                    Lọc sâu theo ngành nghề, kỹ năng, kinh nghiệm và mức lương kỳ vọng
-                                </li>
-                                <li class="d-flex align-items-center gap-2">
-                                    <span class="check-circle"><i class="bx bx-check"></i></span>
-                                    Hỗ trợ cả mở khóa lẻ từng ứng viên và mở Full CV theo tin tuyển dụng
-                                </li>
-                                <li class="d-flex align-items-center gap-2">
-                                    <span class="check-circle"><i class="bx bx-check"></i></span>
-                                    Xem lại SĐT, Email và tải CV đính kèm không giới hạn sau khi mở khóa
-                                </li>
-                            </ul>
-                            <a href="#pricing" class="btn btn-brand btn-sm px-4 py-2">Xem gói xem CV</a>
-                        </div>
-                        <div class="col-lg-6">
-                            <div class="mockup-panel">
-                                <div class="bg-white rounded-3 p-3 shadow-sm">
-                                    <div class="d-flex align-items-center justify-content-between mb-2">
-                                        <div class="d-flex align-items-center gap-2">
-                                            <span
-                                                class="rounded-circle bg-brand-soft text-brand fw-bold d-inline-flex align-items-center justify-content-center"
-                                                style="width: 38px; height: 38px;">N</span>
-                                            <div>
-                                                <div class="fw-bold small">Nguyễn Minh Anh</div>
-                                                <div class="text-muted" style="font-size: 0.78rem;">4 năm kinh nghiệm ·
-                                                    Sẵn sàng phỏng vấn</div>
-                                            </div>
-                                        </div>
-                                        <span class="badge bg-brand-soft text-brand"><i
-                                                class="bx bx-lock-open-alt me-1"></i>Đã mở khóa</span>
-                                    </div>
-                                    <div class="d-flex flex-wrap gap-1 mb-2">
-                                        <span class="badge text-bg-light border">PHP / Laravel</span>
-                                        <span class="badge text-bg-light border">MySQL</span>
-                                        <span class="badge text-bg-light border">REST API</span>
-                                    </div>
-                                    <div class="small text-muted pt-2 border-top d-flex justify-content-between">
-                                        <span><i class="bx bx-phone text-brand me-1"></i>0908 *** 412</span>
-                                        <span class="text-brand fw-semibold">Xem file CV PDF →</span>
-                                    </div>
-                                </div>
+                    {{-- Cột phải: Slider ảnh sự kiện --}}
+                    <div class="col-lg-6">
+                        <div id="uniEventCarousel" class="carousel slide uni-event-carousel" data-bs-ride="carousel"
+                            data-bs-interval="4500">
+                            <div class="carousel-indicators">
+                                @foreach ($uniEvents as $idx => $ev)
+                                <button type="button" data-bs-target="#uniEventCarousel" data-bs-slide-to="{{ $idx }}"
+                                    class="{{ $idx === 0 ? 'active' : '' }}"
+                                    aria-label="Sự kiện {{ $idx + 1 }}"></button>
+                                @endforeach
                             </div>
+
+                            <div class="carousel-inner">
+                                @foreach ($uniEvents as $idx => $ev)
+                                <div class="carousel-item {{ $idx === 0 ? 'active' : '' }}">
+                                    @if ($ev['img'])
+                                    <img src="{{ $ev['img'] }}" alt="{{ $ev['title'] }}" class="uni-event-img">
+                                    <div class="uni-event-caption-bar">
+                                        <span class="badge rounded-pill mb-1"
+                                            style="background: #10b981;">{{ $ev['tag'] }}</span>
+                                        <div class="fw-bold small">{{ $ev['title'] }}</div>
+                                    </div>
+                                    @else
+                                    <div class="uni-event-fallback {{ $ev['class'] }}">
+                                        <div class="mb-auto">
+                                            <span
+                                                class="badge rounded-pill px-3 py-2 bg-white bg-opacity-25 text-white">
+                                                <i class="bx bx-camera me-1"></i>{{ $ev['tag'] }}
+                                            </span>
+                                        </div>
+                                        <div>
+                                            <h4 class="h5 fw-bold text-white mb-2">{{ $ev['title'] }}</h4>
+                                            <p class="small text-white-50 mb-4">{{ $ev['desc'] }}</p>
+                                        </div>
+                                    </div>
+                                    @endif
+                                </div>
+                                @endforeach
+                            </div>
+
+                            <button class="carousel-control-prev uni-carousel-arrow ms-3" type="button"
+                                data-bs-target="#uniEventCarousel" data-bs-slide="prev">
+                                <i class="bx bx-chevron-left fs-4"></i>
+                                <span class="visually-hidden">Ảnh trước</span>
+                            </button>
+                            <button class="carousel-control-next uni-carousel-arrow me-3" type="button"
+                                data-bs-target="#uniEventCarousel" data-bs-slide="next">
+                                <i class="bx bx-chevron-right fs-4"></i>
+                                <span class="visually-hidden">Ảnh sau</span>
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -807,68 +1457,105 @@
         </div>
     </section>
 
+
+    {{-- ==================== 4. GIỚI THIỆU DỊCH VỤ (XEN KẼ 2 CỘT) ==================== --}}
+    @include('employer.partials._services_stack')
+
+
     {{-- ==================== 5. BẢNG GIÁ CÁC GÓI PACKAGE ==================== --}}
-    <section id="pricing" class="py-5 bg-white">
-        <div class="container py-2">
-            <div class="text-center mx-auto mb-4" style="max-width: 660px;">
-                <span class="text-uppercase fw-bold small text-brand">Bảng giá minh bạch</span>
-                <h2 class="fw-bold mt-1 mb-2">Các gói dịch vụ tuyển dụng</h2>
+    <section id="pricing" class="pricing-section py-5">
+        <div class="container py-3">
+            <div class="text-center mx-auto mb-4" style="max-width: 680px;">
+                <span class="badge rounded-pill px-3 py-2 mb-2 fw-semibold"
+                    style="background: rgba(16, 185, 129, 0.12); color: #059669;">
+                    <i class="bx bx-purchase-tag-alt me-1"></i>Bảng giá minh bạch
+                </span>
+                <h2 class="fw-bold mb-2" style="color: #0f172a;">
+                    Các gói dịch vụ tuyển dụng linh hoạt
+                </h2>
                 <p class="text-muted mb-0">
-                    Chọn đúng gói theo nhu cầu đăng tin, mở khóa hồ sơ CV hoặc gói dịch vụ tổng hợp tiết kiệm chi phí.
+                    Chọn đúng gói theo nhu cầu đăng tin, mở khóa hồ sơ CV hoặc gói tổng hợp tiết kiệm chi phí cho doanh
+                    nghiệp.
                 </p>
             </div>
 
             {{-- Bộ lọc tự động sinh từ Package::TYPES --}}
-            <div class="d-flex flex-wrap justify-content-center gap-2 mb-4" id="packageFilterBtns">
-                <button type="button" class="btn btn-sm btn-brand rounded-pill px-3 active" data-filter="all">
-                    Tất cả gói
-                </button>
-                @foreach ($packageTypes as $typeKey => $typeLabel)
-                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3"
-                    data-filter="{{ $typeKey }}">
-                    {{ $typeLabel }}
-                </button>
-                @endforeach
+            <div class="text-center mb-5">
+                <div class="pricing-filter-bar" id="packageFilterBtns">
+                    <button type="button" class="btn btn-sm btn-brand active" data-filter="all">
+                        Tất cả gói
+                    </button>
+                    @foreach ($packageTypes as $typeKey => $typeLabel)
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-filter="{{ $typeKey }}">
+                        {{ $typeLabel }}
+                    </button>
+                    @endforeach
+                </div>
             </div>
 
-            <div class="row g-4 justify-content-center">
-                @forelse ($packages as $pkg)
+            <div class="row g-4 justify-content-center align-items-stretch pt-lg-2">
                 @php
-                $isFeatured = $pkg->hien_thi_noi_bat;
+                $paidPackages = $packages->reject(
+                fn ($pkg) => strtolower((string) $pkg->ma_goi) === 'free'
+                );
+                @endphp
+
+                @forelse ($paidPackages as $pkg)
+                @php
+                $isFeatured = (bool) $pkg->hien_thi_noi_bat;
                 $buyUrl = Auth::check() && Auth::user()->role === 'employer'
                 ? route('employer.packages.index', ['loai' => $pkg->loai])
                 : $registerUrl;
                 @endphp
 
+
+
                 <div class="col-md-6 col-lg-4 package-col" data-type="{{ $pkg->loai }}">
-                    <div class="card pricing-card h-100 p-4 {{ $isFeatured ? 'featured' : '' }}">
-                        <div class="d-flex justify-content-between align-items-center mb-3">
-                            <span class="badge rounded-pill px-3 py-2 bg-brand-soft text-brand">
+                    <div class="card pricing-card h-100 d-flex flex-column {{ $isFeatured ? 'featured' : '' }}">
+                        {{-- Header: Loại gói + Badge phổ biến --}}
+                        <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+                            <span class="pricing-type-pill">
                                 {{ $pkg->type_label }}
                             </span>
                             @if ($isFeatured)
-                            <span class="badge bg-warning text-dark">
-                                <i class="bx bxs-star me-1"></i>Phổ biến
+                            <span class="pricing-popular-badge">
+                                <i class="bx bxs-star"></i>Phổ biến nhất
                             </span>
                             @endif
                         </div>
 
-                        <h5 class="fw-bold mb-1">{{ $pkg->ten_goi }}</h5>
+                        {{-- Tên gói & mô tả --}}
+                        <h5 class="fw-bold mb-1 {{ $isFeatured ? 'text-white' : 'text-dark' }}">
+                            {{ $pkg->ten_goi }}
+                        </h5>
                         @if ($pkg->mo_ta)
-                        <p class="small text-muted mb-3">{{ $pkg->mo_ta }}</p>
+                        <p class="small mb-0 {{ $isFeatured ? 'text-white-50' : 'text-muted' }}"
+                            style="min-height: 2.5rem;">
+                            {{ $pkg->mo_ta }}
+                        </p>
                         @endif
 
-                        <div class="my-3 pb-3 border-bottom">
-                            <span class="fs-2 fw-bold text-brand">
-                                {{ $pkg->gia > 0 ? number_format($pkg->gia) . 'đ' : 'Miễn phí' }}
-                            </span>
-                            <span class="small text-muted">/ {{ $pkg->so_ngay_hieu_luc }} ngày</span>
+                        {{-- Khung giá nổi bật --}}
+                        <div class="pricing-price-box">
+                            <div class="d-flex align-items-baseline flex-wrap gap-1">
+                                @if ($pkg->gia > 0)
+                                <span class="pricing-amount">{{ number_format($pkg->gia) }}</span>
+                                <span class="pricing-currency">đ</span>
+                                @else
+                                <span class="pricing-amount"
+                                    style=`{{ $isFeatured ? 'color: #34d399;' : 'color: #059669;' }}`>
+                                    Miễn phí
+                                </span>
+                                @endif
+                                <span class="pricing-duration ms-1">/ {{ $pkg->so_ngay_hieu_luc }} ngày</span>
+                            </div>
                         </div>
 
-                        <ul class="list-unstyled small d-grid gap-2 mb-4 flex-grow-1">
+                        {{-- Danh sách quyền lợi --}}
+                        <ul class="pricing-feature-list flex-grow-1">
                             @if ($pkg->so_luot > 0)
-                            <li class="d-flex align-items-center gap-2">
-                                <i class="bx bx-check-circle text-brand fs-5"></i>
+                            <li>
+                                <span class="pricing-check"><i class="bx bx-check"></i></span>
                                 <span>
                                     @if ($pkg->loai === 'xem_cv')
                                     <strong>{{ $pkg->so_luot }}</strong> lượt mở khóa xem CV lẻ
@@ -880,47 +1567,55 @@
                             @endif
 
                             @if ($pkg->so_tin_xem_cv_day_du > 0)
-                            <li class="d-flex align-items-center gap-2">
-                                <i class="bx bx-check-circle text-brand fs-5"></i>
+                            <li>
+                                <span class="pricing-check"><i class="bx bx-check"></i></span>
                                 <span><strong>{{ $pkg->so_tin_xem_cv_day_du }}</strong> tin mở khóa Full CV ứng
                                     viên</span>
                             </li>
                             @endif
 
                             @if ($pkg->so_tin_uu_tien > 0)
-                            <li class="d-flex align-items-center gap-2">
-                                <i class="bx bx-check-circle text-brand fs-5"></i>
-                                <span><strong>{{ $pkg->so_tin_uu_tien }}</strong> lượt đẩy tin ưu tiên</span>
+                            <li>
+                                <span class="pricing-check"><i class="bx bx-check"></i></span>
+                                <span><strong>{{ $pkg->so_tin_uu_tien }}</strong> lượt đẩy tin ưu tiên lên Top</span>
                             </li>
                             @endif
 
                             @if ($pkg->so_tin_hot > 0)
-                            <li class="d-flex align-items-center gap-2">
-                                <i class="bx bx-check-circle text-brand fs-5"></i>
+                            <li>
+                                <span class="pricing-check"><i class="bx bx-check"></i></span>
                                 <span><strong>{{ $pkg->so_tin_hot }}</strong> tin gắn nhãn HOT nổi bật</span>
                             </li>
                             @endif
 
-                            <li class="d-flex align-items-center gap-2">
-                                <i class="bx bx-check-circle text-brand fs-5"></i>
-                                <span>Thời hạn hiệu lực <strong>{{ $pkg->so_ngay_hieu_luc }} ngày</strong></span>
+                            <li>
+                                <span class="pricing-check"><i class="bx bx-check"></i></span>
+                                <span>Thời hạn sử dụng <strong>{{ $pkg->so_ngay_hieu_luc }} ngày</strong></span>
                             </li>
                         </ul>
 
+                        {{-- Nút hành động --}}
                         <a href="{{ $buyUrl }}"
-                            class="btn {{ $isFeatured ? 'btn-brand' : 'btn-brand-outline' }} w-100 py-2">
-                            {{ Auth::check() && Auth::user()->role === 'employer' ? 'Mua gói ngay' : 'Đăng ký để mua gói' }}
+                            class="btn w-100 d-inline-flex align-items-center justify-content-center gap-1 {{ $isFeatured ? 'btn-pricing-featured' : 'btn-pricing-std' }}">
+                            <span>{{ Auth::check() && Auth::user()->role === 'employer' ? 'Mua gói ngay' : 'Đăng ký để mua gói' }}</span>
+                            <i class="bx bx-right-arrow-alt fs-5"></i>
                         </a>
                     </div>
                 </div>
                 @empty
-                <div class="col-12 text-center py-4 text-muted">
-                    Hiện chưa có gói dịch vụ nào đang mở bán.
+                <div class="col-12">
+                    <div class="text-center py-5 bg-white border rounded-4 text-muted">
+                        <i class="bx bx-package fs-1 d-block mb-2 opacity-50"></i>
+                        Hiện chưa có gói dịch vụ nào đang mở bán.
+                    </div>
                 </div>
                 @endforelse
             </div>
         </div>
     </section>
+
+    {{-- ==================== VỀ CHÚNG TÔI, HOTLINE VÙNG MIỀN & ĐỐI TÁC ==================== --}}
+    @include('employer.partials._about_partners')
 
     {{-- ==================== 6. KHỐI HỖ TRỢ & CTA XANH ĐẬM ==================== --}}
     <section id="support" class="cta-green-section py-5">
@@ -1005,52 +1700,7 @@
     </section>
 
     {{-- ==================== 7. FOOTER ==================== --}}
-    <footer class="bg-white border-top py-5">
-        <div class="container">
-            <div class="row g-4 pb-4 border-bottom">
-                <div class="col-lg-4">
-                    <a class="d-inline-flex align-items-center gap-2 fw-bold fs-4 text-dark text-decoration-none mb-2"
-                        href="{{ route('home') }}">
-                        <span class="d-inline-flex align-items-center justify-content-center rounded-3 text-white"
-                            style="width: 34px; height: 34px; background: var(--brand);">
-                            <i class="bx bx-briefcase-alt-2 fs-5"></i>
-                        </span>
-                        <span>Job<span class="text-brand">Nest</span></span>
-                    </a>
-                    <p class="small text-muted mb-0">
-                        Nền tảng tuyển dụng và kết nối nhân tài hiệu quả dành cho doanh nghiệp Việt Nam.
-                    </p>
-                </div>
-
-                <div class="col-6 col-lg-2 offset-lg-2">
-                    <h6 class="fw-bold mb-3">Khám phá</h6>
-                    <ul class="list-unstyled small d-grid gap-2 mb-0">
-                        <li><a href="#services" class="text-muted text-decoration-none">Giới thiệu dịch vụ</a></li>
-                        <li><a href="#pricing" class="text-muted text-decoration-none">Bảng giá các gói</a></li>
-                        <li><a href="#support" class="text-muted text-decoration-none">Hỗ trợ</a></li>
-                    </ul>
-                </div>
-
-                <div class="col-6 col-lg-4">
-                    <h6 class="fw-bold mb-3">Tài khoản & Liên hệ</h6>
-                    <ul class="list-unstyled small d-grid gap-2 mb-0 text-muted">
-                        <li><a href="{{ $loginUrl }}" class="text-muted text-decoration-none">Đăng nhập</a></li>
-                        <li><a href="{{ $registerUrl }}" class="text-muted text-decoration-none">Đăng ký Nhà tuyển
-                                dụng</a></li>
-                        <li>Hotline: <strong class="text-dark">{{ config('jobnest.support.hotline') }}</strong> · Email:
-                            <strong class="text-dark">{{ config('jobnest.support.email') }}</strong>
-                        </li>
-                    </ul>
-                </div>
-            </div>
-
-            <div
-                class="pt-3 d-flex flex-column flex-sm-row justify-content-between align-items-center small text-muted">
-                <div>© {{ date('Y') }} JobNest. All rights reserved.</div>
-                <div>Giải pháp tuyển dụng trực tuyến cho Doanh nghiệp</div>
-            </div>
-        </div>
-    </footer>
+    @include('employer.partials._footer')
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script type="module">
@@ -1085,9 +1735,9 @@
             diffuse: 1.2,
             mapSamples: 18000,
             mapBrightness: 6,
-            baseColor: [0.58, 0.60, 1],
-            markerColor: [0.41, 0.42, 1],
-            glowColor: [0.94, 0.95, 1],
+            baseColor: [0.06, 0.73, 0.51],
+            markerColor: [0.02, 0.59, 0.41],
+            glowColor: [0.82, 0.98, 0.90],
             opacity: 0.72,
             markers: [{
                     location: [10.8231, 106.6297],

@@ -26,7 +26,14 @@ use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\HomeController;
 
 
-Route::get('/', [HomeController::class, 'index'])->name('home');
+    Route::get('/', [\App\Http\Controllers\Candidate\HomeController::class, 'index'])
+    ->name('candidate.home');
+
+    Route::redirect('/candidate', '/');
+
+    // 2. Trang chủ Nhà tuyển dụng chuyển sang
+    Route::get('/tuyen-dung', [HomeController::class, 'index'])
+    ->name('home');
 
 // Cổng Người tìm việc
 Route::prefix('candidate')->name('candidate.')->middleware('candidate.verified')->group(function () {

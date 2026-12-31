@@ -2,6 +2,7 @@
 
 return [
     'brand_name' => env('APP_NAME', 'JobNest'),
+    'employer_brand_name' => env('EMPLOYER_BRAND_NAME', 'Tuyendungso1'),
 
     'support' => [
         'hotline'         => env('SUPPORT_HOTLINE', '1900 1234'),
